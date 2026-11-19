@@ -1,0 +1,19 @@
+# Dependências
+node_modules/
+
+# Banco de dados local e backups (RNF-CON-04)
+data/*.db
+data/*.db-*
+backups/
+
+# Variáveis de ambiente
+.env
+
+# Relatórios de testes
+coverage/
+
+# Sistema / editores
+.DS_Store
+.vscode/
+.idea/
+*.log
