@@ -1,9 +1,11 @@
 const UsuarioRepository = require('./repositories/UsuarioRepository');
 const AuditoriaRepository = require('./repositories/AuditoriaRepository');
+const ConfiguracaoRepository = require('./repositories/ConfiguracaoRepository');
 const SenhaService = require('./services/SenhaService');
 const AuthService = require('./services/AuthService');
 const UsuarioService = require('./services/UsuarioService');
 const AuditoriaService = require('./services/AuditoriaService');
+const ConfiguracaoService = require('./services/ConfiguracaoService');
 
 /**
  * Raiz de composição: cria repositórios e serviços e injeta as dependências.
@@ -13,14 +15,17 @@ function criarContainer(db, { relogio = () => new Date() } = {}) {
   const repos = {
     usuario: new UsuarioRepository(db),
     auditoria: new AuditoriaRepository(db),
+    configuracao: new ConfiguracaoRepository(db),
   };
 
   const senha = new SenhaService();
   const auditoria = new AuditoriaService({ auditoriaRepo: repos.auditoria, relogio });
+  const configuracao = new ConfiguracaoService({ configuracaoRepo: repos.configuracao, auditoria });
 
   const services = {
     senha,
     auditoria,
+    configuracao,
     auth: new AuthService({ usuarioRepo: repos.usuario, senhaService: senha }),
     usuarios: new UsuarioService({ usuarioRepo: repos.usuario, senhaService: senha, auditoria }),
   };
@@ -30,7 +35,8 @@ function criarContainer(db, { relogio = () => new Date() } = {}) {
     relogio,
     repos,
     services,
-    obterTempoSessaoMin: () => 30,
+    // RF-AUT-02: tempo de inatividade configurável pelo Administrador
+    obterTempoSessaoMin: () => configuracao.obter().tempoSessaoMin,
   };
 }
 

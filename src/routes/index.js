@@ -1,5 +1,6 @@
 const express = require('express');
 const usuarioRoutes = require('./usuarioRoutes');
+const configuracaoRoutes = require('./configuracaoRoutes');
 
 /**
  * Registro das rotas protegidas da API.
@@ -8,5 +9,6 @@ const usuarioRoutes = require('./usuarioRoutes');
 module.exports = function apiRoutes(c) {
   const router = express.Router();
   router.use('/usuarios', usuarioRoutes(c));
+  router.use('/configuracao', configuracaoRoutes(c));
   return router;
 };
