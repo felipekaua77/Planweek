@@ -92,6 +92,11 @@ function horaLocal(agora) {
   return `${pad(agora.getHours())}:${pad(agora.getMinutes())}`;
 }
 
+/** Carimbo de data/hora local 'AAAA-MM-DDTHH:MM:SS' (usado na auditoria). */
+function dataHoraLocalISO(agora) {
+  return `${dataLocalISO(agora)}T${horaLocal(agora)}:${pad(agora.getSeconds())}`;
+}
+
 module.exports = {
   NOMES_DIAS,
   dataValida,
@@ -109,4 +114,5 @@ module.exports = {
   intervalosSobrepoem,
   dataLocalISO,
   horaLocal,
+  dataHoraLocalISO,
 };

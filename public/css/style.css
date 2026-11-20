@@ -1,0 +1,121 @@
+/* =============================================================================
+   Planweek — Folha de estilo base
+   Paleta e componentes seguem o protótipo da Unidade 3 (consistência — RNF-US-08)
+   ============================================================================= */
+:root {
+  --azul: #2563eb;
+  --azul-escuro: #1e40af;
+  --azul-claro: #dbeafe;
+  --verde: #16a34a;
+  --verde-claro: #dcfce7;
+  --amarelo: #b45309;
+  --amarelo-claro: #fef3c7;
+  --vermelho: #b91c1c;
+  --vermelho-claro: #fee2e2;
+  --cinza-900: #0f172a;
+  --cinza-800: #1e293b;
+  --cinza-700: #334155;
+  --cinza-500: #64748b;
+  --cinza-400: #94a3b8;
+  --cinza-300: #cbd5e1;
+  --cinza-200: #e2e8f0;
+  --cinza-100: #f1f5f9;
+  --cinza-50: #f8fafc;
+  --raio: 8px;
+  --sombra: 0 1px 3px rgba(15, 23, 42, 0.08), 0 4px 12px rgba(15, 23, 42, 0.06);
+  --fonte: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  font-family: var(--fonte);
+  font-size: 14px;
+  color: var(--cinza-900);
+  background: var(--cinza-100);
+}
+
+a { color: var(--azul); }
+
+h1, h2, h3 { margin: 0 0 0.5rem; line-height: 1.25; }
+
+/* ---------- Botões ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.55rem 1rem;
+  border: 1px solid transparent;
+  border-radius: var(--raio);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: filter 0.15s, background 0.15s;
+  white-space: nowrap;
+}
+.btn:hover:not(:disabled) { filter: brightness(0.95); }
+.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.btn:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 3px solid rgba(37, 99, 235, 0.35);
+  outline-offset: 1px;
+}
+.btn-primario { background: var(--azul); color: #fff; }
+.btn-sucesso { background: var(--verde); color: #fff; }
+.btn-perigo { background: var(--vermelho-claro); color: var(--vermelho); border-color: #fca5a5; }
+.btn-secundario { background: #fff; color: var(--cinza-700); border-color: var(--cinza-300); }
+.btn-link { background: none; border: none; color: var(--azul); padding: 0.25rem 0.5rem; }
+.btn-pequeno { padding: 0.3rem 0.6rem; font-size: 0.85rem; }
+.btn-bloco { width: 100%; }
+
+/* ---------- Formulários ---------- */
+.campo { display: flex; flex-direction: column; gap: 0.3rem; margin-bottom: 0.85rem; }
+.campo label { font-weight: 600; font-size: 0.85rem; color: var(--cinza-700); }
+.campo .obrigatorio { color: var(--vermelho); }
+.campo small { color: var(--cinza-500); font-size: 0.78rem; }
+input, select, textarea {
+  font: inherit;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--cinza-300);
+  border-radius: 6px;
+  background: var(--cinza-50);
+  color: var(--cinza-900);
+  width: 100%;
+}
+textarea { resize: vertical; min-height: 70px; }
+input[type="checkbox"], input[type="radio"] { width: auto; }
+
+/* ---------- Mensagens ---------- */
+.alerta {
+  padding: 0.7rem 0.9rem;
+  border-radius: var(--raio);
+  border: 1px solid;
+  margin-bottom: 0.85rem;
+  font-size: 0.9rem;
+}
+.alerta-erro { background: var(--vermelho-claro); color: var(--vermelho); border-color: #fca5a5; }
+.alerta-sucesso { background: var(--verde-claro); color: #166534; border-color: #86efac; }
+.alerta-info { background: #eff6ff; color: var(--azul-escuro); border-color: #bfdbfe; }
+.oculto { display: none !important; }
+
+/* ---------- Tela de login ---------- */
+.pagina-login {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, var(--cinza-900), #1e3a8a);
+  padding: 1rem;
+}
+.cartao-login {
+  width: 100%;
+  max-width: 400px;
+  background: #fff;
+  border-radius: 14px;
+  padding: 2rem;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+}
+.cartao-login .marca { font-size: 1.8rem; font-weight: 800; color: var(--cinza-900); }
+.cartao-login .marca span { color: var(--azul); }
+.cartao-login .subtitulo { color: var(--cinza-500); margin: 0.2rem 0 1.5rem; }
+.cartao-login .rodape { margin-top: 1.25rem; font-size: 0.8rem; color: var(--cinza-500); text-align: center; }

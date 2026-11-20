@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Planweek — Entrar</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <main class="pagina-login">
+    <form class="cartao-login" id="form-login" novalidate>
+      <div class="marca">Plan<span>week</span></div>
+      <p class="subtitulo">Agendamento semanal da clínica</p>
+
+      <div id="mensagem" class="alerta oculto" role="alert"></div>
+
+      <div class="campo">
+        <label for="login">Usuário <span class="obrigatorio">*</span></label>
+        <input id="login" name="login" autocomplete="username" required autofocus>
+      </div>
+      <div class="campo">
+        <label for="senha">Senha <span class="obrigatorio">*</span></label>
+        <input id="senha" name="senha" type="password" autocomplete="current-password" required>
+      </div>
+
+      <button class="btn btn-primario btn-bloco" type="submit" id="btn-entrar">Entrar</button>
+
+      <p class="rodape">Esqueceu a senha? Procure o administrador da clínica.</p>
+    </form>
+  </main>
+  <script src="/js/login.js"></script>
+</body>
+</html>
