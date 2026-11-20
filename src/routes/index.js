@@ -2,6 +2,7 @@ const express = require('express');
 const usuarioRoutes = require('./usuarioRoutes');
 const configuracaoRoutes = require('./configuracaoRoutes');
 const pacienteRoutes = require('./pacienteRoutes');
+const profissionalRoutes = require('./profissionalRoutes');
 
 /**
  * Registro das rotas protegidas da API.
@@ -12,5 +13,6 @@ module.exports = function apiRoutes(c) {
   router.use('/usuarios', usuarioRoutes(c));
   router.use('/configuracao', configuracaoRoutes(c));
   router.use('/pacientes', pacienteRoutes(c));
+  router.use('/profissionais', profissionalRoutes(c));
   return router;
 };
