@@ -1,0 +1,79 @@
+const { ErroValidacao } = require('./erros');
+const { dataValida } = require('./datas');
+
+const REGEX_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+const somenteDigitos = (v) => (v == null ? '' : String(v).replace(/\D/g, ''));
+const vazioParaNulo = (v) => (v == null || String(v).trim() === '' ? null : String(v).trim());
+
+/**
+ * Paciente da clínica (RF-PAC-01 a RF-PAC-04).
+ * Pacientes com histórico não são excluídos — apenas inativados (RN-05).
+ */
+class Paciente {
+  constructor({ id = null, nomeCompleto, cpf = null, dataNascimento = null, telefone, email = null, observacoes = null, ativo = true }) {
+    this.id = id;
+    this.nomeCompleto = typeof nomeCompleto === 'string' ? nomeCompleto.trim().replace(/\s+/g, ' ') : nomeCompleto;
+    this.cpf = somenteDigitos(cpf) || null;
+    this.dataNascimento = vazioParaNulo(dataNascimento);
+    this.telefone = somenteDigitos(telefone);
+    this.email = vazioParaNulo(email);
+    this.observacoes = vazioParaNulo(observacoes);
+    this.ativo = Boolean(ativo);
+  }
+
+  /** @param {string} hojeISO data atual (AAAA-MM-DD), injetada para facilitar testes. */
+  validar(hojeISO) {
+    if (!this.nomeCompleto || this.nomeCompleto.length < 3) {
+      throw new ErroValidacao('Informe o nome completo do paciente (mínimo de 3 caracteres).');
+    }
+    if (this.telefone.length < 10 || this.telefone.length > 11) {
+      throw new ErroValidacao('Informe um telefone válido com DDD (10 ou 11 dígitos).');
+    }
+    if (this.cpf && !Paciente.cpfValido(this.cpf)) {
+      throw new ErroValidacao('CPF inválido. Confira os dígitos informados.');
+    }
+    if (this.email && !REGEX_EMAIL.test(this.email)) {
+      throw new ErroValidacao('E-mail inválido.');
+    }
+    if (this.dataNascimento) {
+      if (!dataValida(this.dataNascimento)) throw new ErroValidacao('Data de nascimento inválida.');
+      if (hojeISO && this.dataNascimento > hojeISO) {
+        throw new ErroValidacao('A data de nascimento não pode estar no futuro.');
+      }
+    }
+    return true;
+  }
+
+  inativar() {
+    this.ativo = false;
+  }
+
+  ativar() {
+    this.ativo = true;
+  }
+
+  /** Validação dos dígitos verificadores do CPF. */
+  static cpfValido(cpf) {
+    const d = somenteDigitos(cpf);
+    if (d.length !== 11 || /^(\d)\1{10}$/.test(d)) return false;
+    const calcular = (base) => {
+      let soma = 0;
+      for (let i = 0; i < base; i += 1) soma += Number(d[i]) * (base + 1 - i);
+      const resto = (soma * 10) % 11;
+      return resto === 10 ? 0 : resto;
+    };
+    return calcular(9) === Number(d[9]) && calcular(10) === Number(d[10]);
+  }
+
+  /** Nome sem acentos e em minúsculas, usado na busca rápida (RNF-US-02). */
+  static normalizarTexto(texto) {
+    return String(texto || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .trim();
+  }
+}
+
+module.exports = Paciente;

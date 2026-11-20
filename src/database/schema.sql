@@ -60,6 +60,7 @@ CREATE TABLE IF NOT EXISTS bloqueio_agenda (
 CREATE TABLE IF NOT EXISTS paciente (
   id               INTEGER PRIMARY KEY AUTOINCREMENT,
   nome_completo    TEXT    NOT NULL,
+  nome_busca       TEXT    NOT NULL DEFAULT '',     -- nome sem acentos/minúsculo
   cpf              TEXT    UNIQUE,
   data_nascimento  TEXT,
   telefone         TEXT    NOT NULL,
@@ -67,7 +68,7 @@ CREATE TABLE IF NOT EXISTS paciente (
   observacoes      TEXT,
   ativo            INTEGER NOT NULL DEFAULT 1
 );
-CREATE INDEX IF NOT EXISTS idx_paciente_nome ON paciente (nome_completo COLLATE NOCASE);
+CREATE INDEX IF NOT EXISTS idx_paciente_nome ON paciente (nome_busca);
 
 -- RF-AGE-02: série de recorrência semanal
 CREATE TABLE IF NOT EXISTS serie_recorrencia (
