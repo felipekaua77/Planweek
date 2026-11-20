@@ -1,12 +1,13 @@
 /* =============================================================================
-   Planweek — Folha de estilo base
-   Paleta e componentes seguem o protótipo da Unidade 3 (consistência — RNF-US-08)
+   Planweek — Folha de Estilo Completa (T09)
+   Fiel ao Protótipo da Unidade 3, Heurísticas de Nielsen e @media print A4
    ============================================================================= */
 :root {
   --azul: #2563eb;
   --azul-escuro: #1e40af;
   --azul-claro: #dbeafe;
   --verde: #16a34a;
+  --verde-escuro: #166534;
   --verde-claro: #dcfce7;
   --amarelo: #b45309;
   --amarelo-claro: #fef3c7;
@@ -22,7 +23,7 @@
   --cinza-100: #f1f5f9;
   --cinza-50: #f8fafc;
   --raio: 8px;
-  --sombra: 0 1px 3px rgba(15, 23, 42, 0.08), 0 4px 12px rgba(15, 23, 42, 0.06);
+  --sombra: 0 1px 3px rgba(15, 23, 42, 0.08), 0 4px 12px rgba(15, 23, 42, 0.05);
   --fonte: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
@@ -37,8 +38,7 @@ html, body {
 }
 
 a { color: var(--azul); }
-
-h1, h2, h3 { margin: 0 0 0.5rem; line-height: 1.25; }
+h1, h2, h3, h4 { margin: 0 0 0.5rem; line-height: 1.25; }
 
 /* ---------- Botões ---------- */
 .btn {
@@ -46,7 +46,7 @@ h1, h2, h3 { margin: 0 0 0.5rem; line-height: 1.25; }
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
-  padding: 0.55rem 1rem;
+  padding: 0.5rem 0.95rem;
   border: 1px solid transparent;
   border-radius: var(--raio);
   font: inherit;
@@ -56,7 +56,7 @@ h1, h2, h3 { margin: 0 0 0.5rem; line-height: 1.25; }
   white-space: nowrap;
 }
 .btn:hover:not(:disabled) { filter: brightness(0.95); }
-.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .btn:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
   outline: 3px solid rgba(37, 99, 235, 0.35);
   outline-offset: 1px;
@@ -65,41 +65,40 @@ h1, h2, h3 { margin: 0 0 0.5rem; line-height: 1.25; }
 .btn-sucesso { background: var(--verde); color: #fff; }
 .btn-perigo { background: var(--vermelho-claro); color: var(--vermelho); border-color: #fca5a5; }
 .btn-secundario { background: #fff; color: var(--cinza-700); border-color: var(--cinza-300); }
-.btn-link { background: none; border: none; color: var(--azul); padding: 0.25rem 0.5rem; }
-.btn-pequeno { padding: 0.3rem 0.6rem; font-size: 0.85rem; }
+.btn-pequeno { padding: 0.28rem 0.6rem; font-size: 0.82rem; }
 .btn-bloco { width: 100%; }
 
 /* ---------- Formulários ---------- */
-.campo { display: flex; flex-direction: column; gap: 0.3rem; margin-bottom: 0.85rem; }
-.campo label { font-weight: 600; font-size: 0.85rem; color: var(--cinza-700); }
+.campo { display: flex; flex-direction: column; gap: 0.25rem; margin-bottom: 0.75rem; }
+.campo label { font-weight: 600; font-size: 0.83rem; color: var(--cinza-700); }
 .campo .obrigatorio { color: var(--vermelho); }
-.campo small { color: var(--cinza-500); font-size: 0.78rem; }
+.campo small { color: var(--cinza-500); font-size: 0.76rem; }
 input, select, textarea {
   font: inherit;
-  padding: 0.55rem 0.7rem;
+  padding: 0.5rem 0.65rem;
   border: 1px solid var(--cinza-300);
   border-radius: 6px;
   background: var(--cinza-50);
   color: var(--cinza-900);
   width: 100%;
 }
-textarea { resize: vertical; min-height: 70px; }
+textarea { resize: vertical; min-height: 60px; }
 input[type="checkbox"], input[type="radio"] { width: auto; }
 
-/* ---------- Mensagens ---------- */
+/* ---------- Alertas ---------- */
 .alerta {
-  padding: 0.7rem 0.9rem;
+  padding: 0.65rem 0.85rem;
   border-radius: var(--raio);
   border: 1px solid;
-  margin-bottom: 0.85rem;
-  font-size: 0.9rem;
+  margin-bottom: 0.75rem;
+  font-size: 0.88rem;
 }
 .alerta-erro { background: var(--vermelho-claro); color: var(--vermelho); border-color: #fca5a5; }
-.alerta-sucesso { background: var(--verde-claro); color: #166534; border-color: #86efac; }
+.alerta-sucesso { background: var(--verde-claro); color: var(--verde-escuro); border-color: #86efac; }
 .alerta-info { background: #eff6ff; color: var(--azul-escuro); border-color: #bfdbfe; }
 .oculto { display: none !important; }
 
-/* ---------- Tela de login ---------- */
+/* ---------- Tela de Login ---------- */
 .pagina-login {
   min-height: 100vh;
   display: grid;
@@ -109,7 +108,7 @@ input[type="checkbox"], input[type="radio"] { width: auto; }
 }
 .cartao-login {
   width: 100%;
-  max-width: 400px;
+  max-width: 410px;
   background: #fff;
   border-radius: 14px;
   padding: 2rem;
@@ -117,5 +116,349 @@ input[type="checkbox"], input[type="radio"] { width: auto; }
 }
 .cartao-login .marca { font-size: 1.8rem; font-weight: 800; color: var(--cinza-900); }
 .cartao-login .marca span { color: var(--azul); }
-.cartao-login .subtitulo { color: var(--cinza-500); margin: 0.2rem 0 1.5rem; }
-.cartao-login .rodape { margin-top: 1.25rem; font-size: 0.8rem; color: var(--cinza-500); text-align: center; }
+.cartao-login .subtitulo { color: var(--cinza-500); margin: 0.2rem 0 1.4rem; }
+.cartao-login .rodape { margin-top: 1.2rem; font-size: 0.8rem; color: var(--cinza-500); text-align: center; }
+
+/* ---------- Layout Principal do Planweek (Protótipo Unidade 3) ---------- */
+.layout-app {
+  display: grid;
+  grid-template-columns: 235px 1fr;
+  min-height: 100vh;
+}
+
+.sidebar {
+  background: var(--cinza-900);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 1.1rem 0.75rem;
+}
+.sidebar-marca { padding: 0 0.6rem 1rem; border-bottom: 1px solid var(--cinza-800); }
+.sidebar-marca h1 { font-size: 1.45rem; font-weight: 800; margin: 0; color: #fff; }
+.sidebar-marca h1 span { color: #60a5fa; }
+.sidebar-marca p { margin: 0.2rem 0 0; font-size: 0.76rem; color: var(--cinza-400); }
+
+.nav-menu { list-style: none; padding: 0.8rem 0 0; margin: 0; display: flex; flex-direction: column; gap: 0.3rem; }
+.nav-btn {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  color: var(--cinza-300);
+  border: none;
+  border-radius: var(--raio);
+  padding: 0.65rem 0.8rem;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+.nav-btn:hover { background: var(--cinza-800); color: #fff; }
+.nav-btn.ativo { background: var(--azul); color: #fff; }
+
+.card-ajuda {
+  background: var(--cinza-800);
+  border: 1px solid var(--cinza-700);
+  border-radius: var(--raio);
+  padding: 0.8rem;
+  font-size: 0.78rem;
+  color: var(--cinza-300);
+}
+.card-ajuda strong { color: #fff; display: block; margin-bottom: 0.35rem; }
+.card-ajuda ul { margin: 0 0 0.6rem; padding-left: 1.1rem; color: var(--cinza-400); }
+
+/* ---------- Conteúdo Principal e Topbar ---------- */
+.area-principal { display: flex; flex-direction: column; min-width: 0; }
+
+.topbar {
+  background: #fff;
+  border-bottom: 1px solid var(--cinza-200);
+  padding: 0.65rem 1.2rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.busca-global { position: relative; flex: 1; max-width: 460px; min-width: 240px; }
+.dropdown-busca {
+  position: absolute;
+  top: 105%;
+  left: 0;
+  right: 0;
+  background: #fff;
+  border: 1px solid var(--cinza-300);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra);
+  z-index: 40;
+  max-height: 260px;
+  overflow-y: auto;
+}
+.item-busca {
+  padding: 0.55rem 0.8rem;
+  border-bottom: 1px solid var(--cinza-100);
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.item-busca:hover { background: #eff6ff; }
+
+.badge-expediente {
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: var(--azul-escuro);
+  padding: 0.4rem 0.75rem;
+  border-radius: 6px;
+  font-weight: 600;
+  font-size: 0.82rem;
+}
+.perfil-box {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  background: var(--cinza-50);
+  border: 1px solid var(--cinza-200);
+  padding: 0.35rem 0.75rem;
+  border-radius: var(--raio);
+}
+.perfil-info { line-height: 1.2; }
+.perfil-info strong { display: block; font-size: 0.85rem; }
+.perfil-info span { font-size: 0.75rem; color: var(--verde); font-weight: 600; }
+
+/* ---------- Barra de Ferramentas da Agenda ---------- */
+.toolbar-agenda {
+  background: #fff;
+  border-bottom: 1px solid var(--cinza-200);
+  padding: 0.65rem 1.2rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.grupo-toolbar { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+.seletor-prof {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  border: 2px solid var(--azul);
+  border-radius: var(--raio);
+  padding: 0.2rem 0.55rem;
+  background: #fff;
+}
+.ponto-cor { width: 13px; height: 13px; border-radius: 50%; background: var(--azul); display: inline-block; }
+.seletor-prof select { border: none; background: transparent; font-weight: 700; padding: 0.25rem; width: auto; }
+
+.nav-semana {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: var(--cinza-50);
+  border: 1px solid var(--cinza-300);
+  border-radius: var(--raio);
+  padding: 0.25rem 0.5rem;
+  font-weight: 700;
+}
+
+.toggle-visao {
+  display: inline-flex;
+  background: var(--cinza-100);
+  border: 1px solid var(--cinza-300);
+  border-radius: var(--raio);
+  padding: 2px;
+}
+.toggle-visao button {
+  border: none;
+  background: transparent;
+  padding: 0.32rem 0.75rem;
+  border-radius: 6px;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--cinza-700);
+}
+.toggle-visao button.ativo { background: var(--azul); color: #fff; }
+
+/* ---------- Área de Trabalho da Agenda (Grade + Painel Lateral) ---------- */
+.conteudo-aba { padding: 1rem 1.2rem; }
+.workspace-agenda {
+  display: grid;
+  grid-template-columns: 1fr 350px;
+  gap: 1rem;
+  align-items: start;
+}
+@media (max-width: 1180px) {
+  .workspace-agenda { grid-template-columns: 1fr; }
+}
+
+.cartao {
+  background: #fff;
+  border: 1px solid var(--cinza-300);
+  border-radius: 10px;
+  box-shadow: var(--sombra);
+  overflow: hidden;
+}
+
+.tabela-agenda-wrap { overflow-x: auto; }
+.tabela-agenda {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  min-width: 720px;
+}
+.tabela-agenda th, .tabela-agenda td {
+  border: 1px solid var(--cinza-200);
+  padding: 0.35rem;
+  vertical-align: top;
+}
+.tabela-agenda thead th {
+  background: var(--cinza-100);
+  text-align: left;
+  padding: 0.55rem 0.6rem;
+}
+.tabela-agenda thead th.col-horario { width: 88px; }
+.th-dia-titulo { font-weight: 700; font-size: 0.92rem; display: flex; justify-content: space-between; align-items: center; }
+.th-dia-data { font-size: 0.78rem; color: var(--cinza-500); font-weight: 500; }
+.badge-vagas {
+  font-size: 0.7rem;
+  background: var(--verde-claro);
+  color: var(--verde-escuro);
+  padding: 0.1rem 0.4rem;
+  border-radius: 999px;
+}
+
+.celula-horario {
+  background: var(--cinza-50);
+  font-weight: 700;
+  font-size: 0.82rem;
+  color: var(--cinza-800);
+  text-align: center;
+  vertical-align: middle !important;
+}
+.celula-horario small { display: block; font-weight: 400; color: var(--cinza-500); font-size: 0.72rem; }
+
+/* Cartões de slot de 30 minutos (RNF-RES-04) */
+.slot-card {
+  border-radius: 6px;
+  padding: 0.4rem 0.5rem;
+  min-height: 54px;
+  font-size: 0.8rem;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: transform 0.08s, box-shadow 0.12s;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.slot-card:hover { transform: translateY(-1px); box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08); }
+.slot-card strong { display: block; font-size: 0.82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.slot-card span { font-size: 0.74rem; }
+
+.slot-livre { background: #f0fdf4; border-color: #bbf7d0; color: #15803d; }
+.slot-ocupado-AGENDADO { background: #e0f2fe; border-color: #7dd3fc; color: #0369a1; }
+.slot-ocupado-CONFIRMADO { background: var(--azul-claro); border-color: #93c5fd; color: var(--azul-escuro); }
+.slot-ocupado-REALIZADO { background: var(--verde-claro); border-color: #86efac; color: var(--verde-escuro); }
+.slot-ocupado-FALTA_PACIENTE { background: var(--vermelho-claro); border-color: #fca5a5; color: var(--vermelho); }
+.slot-selecionado { outline: 2px solid var(--amarelo); background: var(--amarelo-claro) !important; color: var(--amarelo) !important; }
+.slot-bloqueado { background: var(--cinza-100); border-color: var(--cinza-300); color: var(--cinza-500); cursor: not-allowed; }
+.slot-indisponivel { background: #fafafa; color: var(--cinza-400); font-size: 0.73rem; text-align: center; cursor: not-allowed; }
+
+.legenda-agenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: 0.65rem 0.9rem;
+  background: var(--cinza-50);
+  border-top: 1px solid var(--cinza-200);
+  font-size: 0.78rem;
+  color: var(--cinza-700);
+}
+.legenda-item { display: inline-flex; align-items: center; gap: 0.35rem; }
+.legenda-cor { width: 12px; height: 12px; border-radius: 3px; display: inline-block; border: 1px solid rgba(0,0,0,0.15); }
+
+/* ---------- Painel Lateral de Novo / Editar Agendamento ---------- */
+.painel-agendamento { border: 2px solid var(--azul); }
+.painel-cabecalho {
+  background: var(--azul);
+  color: #fff;
+  padding: 0.75rem 1rem;
+  font-weight: 700;
+  font-size: 0.95rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.painel-corpo { padding: 0.95rem; }
+
+.box-recorrencia {
+  background: #eff6ff;
+  border: 1px solid #93c5fd;
+  border-radius: var(--raio);
+  padding: 0.7rem;
+  margin-bottom: 0.75rem;
+}
+.box-validacao {
+  border-radius: var(--raio);
+  padding: 0.65rem 0.75rem;
+  margin-bottom: 0.75rem;
+  font-size: 0.82rem;
+  border: 1px solid;
+}
+.box-validacao.ok { background: #f0fdf4; border-color: #86efac; color: var(--verde-escuro); }
+.box-validacao.conflito { background: var(--vermelho-claro); border-color: #fca5a5; color: var(--vermelho); }
+
+/* ---------- Tabelas de Cadastros, Relatórios e Auditoria ---------- */
+.painel-secao { padding: 1.1rem; }
+.cabecalho-secao { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem; }
+.tabela-dados { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.tabela-dados th, .tabela-dados td { padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--cinza-200); text-align: left; }
+.tabela-dados thead th { background: var(--cinza-100); font-weight: 700; color: var(--cinza-700); }
+.grid-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.grid-kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.85rem; margin-bottom: 1rem; }
+.card-kpi { background: var(--cinza-50); border: 1px solid var(--cinza-200); border-radius: var(--raio); padding: 0.85rem; }
+.card-kpi span { font-size: 0.78rem; color: var(--cinza-500); display: block; }
+.card-kpi strong { font-size: 1.5rem; color: var(--cinza-900); }
+
+/* ---------- Modal (Confirmação de Cancelamento e Guia Rápido F1) ---------- */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  display: grid;
+  place-items: center;
+  z-index: 100;
+  padding: 1rem;
+}
+.modal-card {
+  background: #fff;
+  border-radius: 12px;
+  max-width: 560px;
+  width: 100%;
+  padding: 1.4rem;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+/* ---------- Impressão Limpa em Folha A4 (RF-VIS-03 / RNF-INF-04 / RK-06) ---------- */
+.cabecalho-impressao { display: none; }
+@media print {
+  @page { size: A4 landscape; margin: 10mm; }
+  body { background: #fff; font-size: 11px; }
+  .sidebar, .topbar, .toolbar-agenda, .painel-agendamento, .modal-backdrop, .nao-imprimir {
+    display: none !important;
+  }
+  .layout-app, .workspace-agenda { display: block !important; }
+  .conteudo-aba { padding: 0 !important; }
+  .cartao { border: none !important; box-shadow: none !important; }
+  .cabecalho-impressao {
+    display: block !important;
+    margin-bottom: 8mm;
+    border-bottom: 2px solid #000;
+    padding-bottom: 3mm;
+  }
+  .tabela-agenda th, .tabela-agenda td { border: 1px solid #333 !important; padding: 3px !important; }
+  .slot-card { min-height: 32px !important; border: 1px solid #666 !important; }
+}

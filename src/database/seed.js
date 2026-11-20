@@ -1,0 +1,187 @@
+const env = require('../config/env');
+const { abrirBanco } = require('./conexao');
+const { inicializarDados } = require('./inicializacao');
+const { criarContainer } = require('../container');
+const { PerfilAcesso, StatusAgendamento } = require('../domain/enums');
+const { inicioDaSemana, adicionarDias, dataLocalISO } = require('../domain/datas');
+
+/**
+ * Popula o banco SQLite do Planweek com dados realistas de demonstração
+ * correspondentes ao Protótipo da Unidade 3 (RNF-CON-04 / RK-07).
+ */
+function executarSeed(db = abrirBanco(env.caminhoBanco), { silencioso = false } = {}) {
+  const c = criarContainer(db);
+  inicializarDados(c, { log: silencioso ? () => {} : console.log });
+
+  if (c.repos.profissional.listar({ incluirInativos: true }).length > 0) {
+    if (!silencioso) console.log('[Planweek Seed] Dados já existentes. Seed ignorado.');
+    return c;
+  }
+
+  const admin = c.repos.usuario.buscarPorLogin('admin');
+
+  // 1. Profissionais e Grades Semanais (RF-PRO-01 / RF-PRO-02)
+  const draHelena = c.services.profissionais.criar({
+    nome: 'Dra. Helena Costa',
+    especialidade: 'Psicologia Clínica',
+    registroConselho: 'CRP 11/14582',
+    telefone: '88999112233',
+    corAgenda: '#2563EB',
+    disponibilidades: [1, 2, 3, 4, 5].map((diaSemana) => ({
+      diaSemana,
+      horaInicio: '08:00',
+      horaFim: '18:00',
+    })),
+  });
+
+  const drRafael = c.services.profissionais.criar({
+    nome: 'Dr. Rafael Nogueira',
+    especialidade: 'Fisioterapia',
+    registroConselho: 'CREFITO 218940-F',
+    telefone: '88999445566',
+    corAgenda: '#16A34A',
+    disponibilidades: [1, 2, 3, 4, 5, 6].map((diaSemana) => ({
+      diaSemana,
+      horaInicio: '08:00',
+      horaFim: diaSemana === 6 ? '12:00' : '18:00',
+    })),
+  });
+
+  // 2. Contas da Equipe e Perfis (RF-AUT-03 / RF-AUT-04)
+  c.services.usuarios.criar(
+    { nome: 'Ângela (Administração)', login: 'angela', senha: 'Admin@123', perfil: PerfilAcesso.ADMINISTRADOR },
+    admin
+  );
+  c.services.usuarios.criar(
+    { nome: 'Luana (Recepção)', login: 'luana', senha: 'Recep@123', perfil: PerfilAcesso.RECEPCAO },
+    admin
+  );
+  c.services.usuarios.criar(
+    { nome: 'Felipe (Administração)', login: 'felipe', senha: 'Admin@123', perfil: PerfilAcesso.ADMINISTRADOR },
+    admin
+  );
+  c.services.usuarios.criar(
+    {
+      nome: 'Dra. Helena Costa',
+      login: 'helena',
+      senha: 'Prof@1234',
+      perfil: PerfilAcesso.PROFISSIONAL,
+      profissionalId: draHelena.id,
+    },
+    admin
+  );
+
+  // 3. Pacientes (RF-PAC-01)
+  const pCarlos = c.services.pacientes.criar({
+    nomeCompleto: 'Carlos Eduardo Lima',
+    telefone: '88996110011',
+    email: 'carlos.lima@exemplo.com',
+  });
+  const pAna = c.services.pacientes.criar({
+    nomeCompleto: 'Ana Beatriz Rocha',
+    telefone: '88996220022',
+    email: 'ana.rocha@exemplo.com',
+  });
+  const pLucas = c.services.pacientes.criar({
+    nomeCompleto: 'Lucas Mendes Silva',
+    telefone: '88996330033',
+    email: 'lucas.mendes@exemplo.com',
+  });
+  const pFernanda = c.services.pacientes.criar({
+    nomeCompleto: 'Fernanda Souza',
+    telefone: '88996440044',
+  });
+  const pRoberto = c.services.pacientes.criar({
+    nomeCompleto: 'Roberto Almeida',
+    telefone: '88996550055',
+  });
+
+  // 4. Agendamentos Avulsos, Recorrentes Semanais e Bloqueio na semana atual
+  const seg = inicioDaSemana(dataLocalISO(c.relogio()));
+  const ter = adicionarDias(seg, 1);
+  const qua = adicionarDias(seg, 2);
+  const qui = adicionarDias(seg, 3);
+
+  c.services.agendamentos.agendar(
+    {
+      pacienteId: pCarlos.id,
+      profissionalId: draHelena.id,
+      data: seg,
+      horaInicio: '08:00',
+      status: StatusAgendamento.CONFIRMADO,
+      recorrente: true,
+      quantidadeSemanas: 6,
+    },
+    admin
+  );
+
+  c.services.agendamentos.agendar(
+    {
+      pacienteId: pAna.id,
+      profissionalId: draHelena.id,
+      data: ter,
+      horaInicio: '08:30',
+      status: StatusAgendamento.CONFIRMADO,
+      recorrente: true,
+      quantidadeSemanas: 8,
+    },
+    admin
+  );
+
+  c.services.agendamentos.agendar(
+    {
+      pacienteId: pLucas.id,
+      profissionalId: draHelena.id,
+      data: qua,
+      horaInicio: '09:00',
+      status: StatusAgendamento.CONFIRMADO,
+      recorrente: true,
+      quantidadeSemanas: 8,
+    },
+    admin
+  );
+
+  c.services.agendamentos.agendar(
+    {
+      pacienteId: pFernanda.id,
+      profissionalId: draHelena.id,
+      data: seg,
+      horaInicio: '08:30',
+      status: StatusAgendamento.AGENDADO,
+      recorrente: false,
+    },
+    admin
+  );
+
+  c.services.agendamentos.agendar(
+    {
+      pacienteId: pRoberto.id,
+      profissionalId: drRafael.id,
+      data: qua,
+      horaInicio: '10:30',
+      status: StatusAgendamento.CONFIRMADO,
+      recorrente: true,
+      quantidadeSemanas: 4,
+    },
+    admin
+  );
+
+  // Bloqueio de agenda (RF-PRO-03)
+  c.services.profissionais.bloquear(draHelena.id, {
+    data: qui,
+    horaInicio: '10:00',
+    horaFim: '10:30',
+    motivo: 'Reunião Clínica Semanal',
+  });
+
+  if (!silencioso) {
+    console.log('[Planweek Seed] Base populada com sucesso! Logins: admin/Admin@123, luana/Recep@123, helena/Prof@1234');
+  }
+  return c;
+}
+
+if (require.main === module) {
+  executarSeed();
+}
+
+module.exports = { executarSeed };

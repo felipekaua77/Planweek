@@ -2,15 +2,545 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <title>Planweek</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Planweek — Sistema de Agendamento Semanal</title>
   <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
-  <main class="pagina-login">
-    <div class="cartao-login">
-      <div class="marca">Plan<span>week</span></div>
-      <p class="subtitulo">Login realizado. A agenda está em construção (T09).</p>
+  <div class="layout-app">
+    <!-- BARRA LATERAL (Protótipo Unidade 3) -->
+    <aside class="sidebar">
+      <div>
+        <div class="sidebar-marca">
+          <h1>■ Plan<span>week</span></h1>
+          <p>Gestão de Agendamento Clínico</p>
+        </div>
+        <ul class="nav-menu" id="menu-navegacao">
+          <li><button class="nav-btn ativo" data-aba="agenda">▸ Agenda Semanal</button></li>
+          <li><button class="nav-btn" data-aba="pacientes">• Pacientes (Busca)</button></li>
+          <li><button class="nav-btn" data-aba="profissionais">• Profissionais e Grade</button></li>
+          <li><button class="nav-btn" data-aba="relatorios">• Relatórios Simples</button></li>
+          <li><button class="nav-btn" data-aba="auditoria" data-permissao="auditoria:ler">• Auditoria e Logs</button></li>
+          <li><button class="nav-btn" data-aba="usuarios" data-permissao="usuarios:gerenciar">• Usuários e Perfis</button></li>
+          <li><button class="nav-btn" data-aba="configuracoes" data-permissao="config:escrever">• Configurações (30m)</button></li>
+        </ul>
+      </div>
+
+      <!-- RNF-US-05 / RNF-US-07: Guia Rápido e Help On-line -->
+      <div class="card-ajuda">
+        <strong>[?] Ajuda e Guia Rápido</strong>
+        <ul>
+          <li>Duração padrão: <span id="info-duracao-sidebar">30</span> min</li>
+          <li>Formato data: dd/mm/aaaa</li>
+          <li>Atalhos: F1 (Ajuda), Esc, Ctrl+P</li>
+        </ul>
+        <button class="btn btn-secundario btn-pequeno btn-bloco" id="btn-abrir-ajuda" type="button">
+          Abrir Manual On-line (F1)
+        </button>
+      </div>
+    </aside>
+
+    <!-- ÁREA PRINCIPAL -->
+    <div class="area-principal">
+      <!-- TOPBAR: Busca Rápida < 3s (RNF-US-02), Expediente (RNF-CON-02) e Perfil (RNF-SEG-01) -->
+      <header class="topbar">
+        <div class="busca-global">
+          <input
+            type="search"
+            id="input-busca-rapida"
+            placeholder="Localizar paciente por nome ou CPF (ex.: Ana Beatriz)... [ < 3s ]"
+            autocomplete="off"
+          >
+          <div id="dropdown-busca-rapida" class="dropdown-busca oculto"></div>
+        </div>
+
+        <div class="badge-expediente" id="badge-expediente">
+          ● Expediente: Seg–Sáb | 08:00 às 18:00 (30m)
+        </div>
+
+        <div class="perfil-box">
+          <div class="perfil-info">
+            <strong id="nome-usuario-logado">Carregando...</strong>
+            <span id="perfil-usuario-logado">Sessão ativa</span>
+          </div>
+          <button class="btn btn-perigo btn-pequeno" id="btn-sair" type="button">Sair</button>
+        </div>
+      </header>
+
+      <!-- BARRA DE FERRAMENTAS DA AGENDA -->
+      <section class="toolbar-agenda" id="toolbar-agenda">
+        <div class="grupo-toolbar">
+          <div class="seletor-prof">
+            <span class="ponto-cor" id="cor-profissional-ativo"></span>
+            <label for="select-profissional-agenda" class="oculto">Profissional</label>
+            <select id="select-profissional-agenda"></select>
+          </div>
+
+          <div class="nav-semana">
+            <button class="btn btn-secundario btn-pequeno" id="btn-periodo-anterior" type="button" title="Período anterior">◀</button>
+            <span id="label-periodo-agenda">Semana: --/--/---- a --/--/----</span>
+            <button class="btn btn-secundario btn-pequeno" id="btn-periodo-proximo" type="button" title="Próximo período">▶</button>
+            <button class="btn btn-secundario btn-pequeno" id="btn-hoje" type="button">Hoje</button>
+          </div>
+
+          <div class="toggle-visao" role="group" aria-label="Modo de visualização da agenda">
+            <button type="button" id="btn-visao-diaria">Diária</button>
+            <button type="button" id="btn-visao-semanal" class="ativo">Semanal</button>
+          </div>
+        </div>
+
+        <div class="grupo-toolbar">
+          <button class="btn btn-secundario" id="btn-imprimir-agenda" type="button">
+            [Imprimir Agenda A4]
+          </button>
+          <button class="btn btn-sucesso" id="btn-novo-agendamento" type="button">
+            ＋ Novo Agendamento
+          </button>
+        </div>
+      </section>
+
+      <div id="alerta-global" class="alerta oculto" style="margin: 0.75rem 1.2rem 0;" role="alert"></div>
+
+      <!-- ===================================================================
+           ABA 1: AGENDA SEMANAL / DIÁRIA + PAINEL DE AGENDAMENTO (Protótipo U3)
+           =================================================================== -->
+      <main class="conteudo-aba" id="aba-agenda">
+        <div class="cabecalho-impressao" id="cabecalho-impressao">
+          <h2 id="titulo-impressao">Planweek — Agenda de Atendimentos</h2>
+          <p id="subtitulo-impressao"></p>
+        </div>
+
+        <div class="workspace-agenda">
+          <!-- GRADE DE HORÁRIOS DE 30 MINUTOS -->
+          <div class="cartao">
+            <div class="tabela-agenda-wrap">
+              <table class="tabela-agenda" id="tabela-grade-agenda">
+                <thead id="thead-agenda"></thead>
+                <tbody id="tbody-agenda"></tbody>
+              </table>
+            </div>
+
+            <!-- Legenda no rodapé (Heurística 2 da Unidade 3) -->
+            <div class="legenda-agenda">
+              <span class="legenda-item"><i class="legenda-cor" style="background:#f0fdf4;border-color:#bbf7d0"></i> Horário Livre (30m)</span>
+              <span class="legenda-item"><i class="legenda-cor" style="background:#e0f2fe;border-color:#7dd3fc"></i> Agendado</span>
+              <span class="legenda-item"><i class="legenda-cor" style="background:#dbeafe;border-color:#93c5fd"></i> Confirmado</span>
+              <span class="legenda-item"><i class="legenda-cor" style="background:#dcfce7;border-color:#86efac"></i> Realizado</span>
+              <span class="legenda-item"><i class="legenda-cor" style="background:#fee2e2;border-color:#fca5a5"></i> Falta</span>
+              <span class="legenda-item"><i class="legenda-cor" style="background:#f1f5f9;border-color:#cbd5e1"></i> Bloqueio de Agenda</span>
+              <span class="legenda-item"><strong>[↻ Semanal]</strong> Recorrência ativa</span>
+            </div>
+          </div>
+
+          <!-- PAINEL LATERAL DIREITO: REGISTRAR / EDITAR AGENDAMENTO -->
+          <aside class="cartao painel-agendamento" id="painel-form-agendamento">
+            <div class="painel-cabecalho">
+              <span id="titulo-painel-agendamento">▸ Registrar / Editar Agendamento</span>
+              <button class="btn btn-pequeno" style="background:rgba(255,255,255,0.2);color:#fff" id="btn-limpar-form-ag" type="button" title="Limpar formulário (Esc)">Novo</button>
+            </div>
+            <form class="painel-corpo" id="form-agendamento" novalidate>
+              <input type="hidden" id="ag-id">
+              <input type="hidden" id="ag-serie-id">
+
+              <div class="campo">
+                <label for="ag-paciente">Paciente (RF-PAC-02) <span class="obrigatorio">*</span></label>
+                <select id="ag-paciente" required></select>
+              </div>
+
+              <div class="campo">
+                <label for="ag-profissional">Profissional (RF-PRO-01) <span class="obrigatorio">*</span></label>
+                <select id="ag-profissional" required></select>
+              </div>
+
+              <div class="grid-2col">
+                <div class="campo">
+                  <label for="ag-data">Data (dd/mm/aaaa) <span class="obrigatorio">*</span></label>
+                  <input type="date" id="ag-data" required>
+                </div>
+                <div class="campo">
+                  <label for="ag-hora">Horário (30 min - 24h) <span class="obrigatorio">*</span></label>
+                  <select id="ag-hora" required></select>
+                </div>
+              </div>
+
+              <div class="campo" id="grupo-status-ag">
+                <label for="ag-status">Status do Atendimento (RF-AGE-06)</label>
+                <select id="ag-status">
+                  <option value="AGENDADO">Agendado</option>
+                  <option value="CONFIRMADO">Confirmado</option>
+                  <option value="REALIZADO">Realizado</option>
+                  <option value="FALTA_PACIENTE">Falta do Paciente</option>
+                </select>
+              </div>
+
+              <!-- Recorrência Semanal (RF-AGE-02) -->
+              <div class="box-recorrencia" id="box-recorrencia">
+                <label style="display:flex;align-items:center;gap:0.45rem;font-weight:700;color:var(--azul-escuro);cursor:pointer" title="Repete automaticamente este agendamento no mesmo dia da semana e horário pelo número de semanas informado, validando conflitos futuros.">
+                  <input type="checkbox" id="ag-recorrente">
+                  Repetir Semanalmente (RF-AGE-02)
+                </label>
+                <div id="opcoes-recorrencia" class="oculto" style="margin-top:0.55rem;">
+                  <div class="campo" style="margin-bottom:0.35rem;">
+                    <label for="ag-semanas">Duração da série (semanas: 2 a 52)</label>
+                    <input type="number" id="ag-semanas" min="2" max="52" value="8">
+                  </div>
+                  <small id="resumo-serie-recorrencia">Toda semana no mesmo dia e horário.</small>
+                </div>
+
+                <!-- Escopo de alteração quando o agendamento já pertence a uma série -->
+                <div id="opcoes-escopo-serie" class="oculto" style="margin-top:0.55rem;border-top:1px solid #bfdbfe;padding-top:0.45rem;">
+                  <span style="font-size:0.78rem;font-weight:700;color:var(--azul-escuro);display:block;margin-bottom:0.25rem;">
+                    Escopo da alteração na série semanal:
+                  </span>
+                  <label style="font-size:0.8rem;margin-right:0.75rem;cursor:pointer;">
+                    <input type="radio" name="ag-escopo" value="APENAS_ESTE" checked> Apenas este
+                  </label>
+                  <label style="font-size:0.8rem;cursor:pointer;">
+                    <input type="radio" name="ag-escopo" value="ESTE_E_PROXIMOS"> Este e próximos
+                  </label>
+                </div>
+              </div>
+
+              <!-- Validador de Conflitos em Tempo Real (RF-AGE-03 / RN-01 / RN-04) -->
+              <div id="box-validacao-conflito" class="box-validacao ok">
+                <strong>✓ Validação de Conflitos (RF-AGE-03):</strong>
+                <div id="texto-validacao-conflito">Selecione paciente, data e horário para validar disponibilidade.</div>
+              </div>
+
+              <button class="btn btn-primario btn-bloco" id="btn-salvar-agendamento" type="submit">
+                ✓ Confirmar Agendamento
+              </button>
+
+              <div class="grid-2col oculto" id="acoes-edicao-ag" style="margin-top:0.6rem;">
+                <button class="btn btn-secundario" id="btn-remarcar-ag" type="button">↻ Remarcar</button>
+                <button class="btn btn-perigo" id="btn-abrir-cancelar-ag" type="button">× Cancelar</button>
+              </div>
+            </form>
+          </aside>
+        </div>
+      </main>
+
+      <!-- ===================================================================
+           ABA 2: PACIENTES (RF-PAC-01 a 04)
+           =================================================================== -->
+      <section class="conteudo-aba oculto" id="aba-pacientes">
+        <div class="grid-2col">
+          <div class="cartao painel-secao">
+            <h3>Cadastrar / Editar Paciente (RF-PAC-01)</h3>
+            <form id="form-paciente">
+              <input type="hidden" id="pac-id">
+              <div class="campo">
+                <label for="pac-nome">Nome completo <span class="obrigatorio">*</span></label>
+                <input id="pac-nome" required>
+              </div>
+              <div class="grid-2col">
+                <div class="campo">
+                  <label for="pac-cpf">CPF (opcional)</label>
+                  <input id="pac-cpf" placeholder="000.000.000-00">
+                </div>
+                <div class="campo">
+                  <label for="pac-nascimento">Data de nascimento</label>
+                  <input type="date" id="pac-nascimento">
+                </div>
+              </div>
+              <div class="grid-2col">
+                <div class="campo">
+                  <label for="pac-telefone">Telefone / Celular (com DDD) <span class="obrigatorio">*</span></label>
+                  <input id="pac-telefone" placeholder="(88) 99999-0000" required>
+                </div>
+                <div class="campo">
+                  <label for="pac-email">E-mail</label>
+                  <input type="email" id="pac-email">
+                </div>
+              </div>
+              <div class="campo">
+                <label for="pac-obs">Observações clínicas / administrativas</label>
+                <textarea id="pac-obs"></textarea>
+              </div>
+              <div style="display:flex;gap:0.5rem;">
+                <button class="btn btn-primario" type="submit">Salvar Paciente</button>
+                <button class="btn btn-secundario" type="button" id="btn-limpar-paciente">Limpar</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="cartao painel-secao">
+            <div class="cabecalho-secao">
+              <h3>Pacientes Cadastrados (RF-PAC-02)</h3>
+              <input type="search" id="filtro-lista-pacientes" placeholder="Filtrar por nome, CPF ou telefone..." style="max-width:260px;">
+            </div>
+            <table class="tabela-dados">
+              <thead>
+                <tr><th>Nome</th><th>CPF</th><th>Telefone</th><th>Status</th><th>Ações</th></tr>
+              </thead>
+              <tbody id="tbody-pacientes"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           ABA 3: PROFISSIONAIS, GRADE SEMANAL E BLOQUEIOS (RF-PRO-01 a 03)
+           =================================================================== -->
+      <section class="conteudo-aba oculto" id="aba-profissionais">
+        <div class="grid-2col">
+          <div class="cartao painel-secao">
+            <h3>Profissional e Grade Semanal (RF-PRO-01 / RF-PRO-02)</h3>
+            <form id="form-profissional">
+              <input type="hidden" id="prof-id">
+              <div class="grid-2col">
+                <div class="campo">
+                  <label for="prof-nome">Nome completo <span class="obrigatorio">*</span></label>
+                  <input id="prof-nome" required>
+                </div>
+                <div class="campo">
+                  <label for="prof-especialidade">Especialidade <span class="obrigatorio">*</span></label>
+                  <input id="prof-especialidade" placeholder="Ex.: Psicologia, Fisioterapia" required>
+                </div>
+              </div>
+              <div class="grid-2col">
+                <div class="campo">
+                  <label for="prof-registro">Registro no Conselho (CRP/CRM/CREFITO)</label>
+                  <input id="prof-registro">
+                </div>
+                <div class="campo">
+                  <label for="prof-cor">Cor de identificação na agenda</label>
+                  <input type="color" id="prof-cor" value="#2563eb" style="height:36px;padding:2px;">
+                </div>
+              </div>
+              <div class="campo">
+                <label>Dias da semana de atendimento (08:00 às 18:00)</label>
+                <div id="checkboxes-dias-prof" style="display:flex;flex-wrap:wrap;gap:0.65rem;padding:0.35rem 0;">
+                  <label><input type="checkbox" value="1" checked> Seg</label>
+                  <label><input type="checkbox" value="2" checked> Ter</label>
+                  <label><input type="checkbox" value="3" checked> Qua</label>
+                  <label><input type="checkbox" value="4" checked> Qui</label>
+                  <label><input type="checkbox" value="5" checked> Sex</label>
+                  <label><input type="checkbox" value="6"> Sáb</label>
+                </div>
+              </div>
+              <div class="grid-2col">
+                <div class="campo">
+                  <label for="prof-hora-ini">Início da grade</label>
+                  <input type="time" id="prof-hora-ini" value="08:00">
+                </div>
+                <div class="campo">
+                  <label for="prof-hora-fim">Fim da grade</label>
+                  <input type="time" id="prof-hora-fim" value="18:00">
+                </div>
+              </div>
+              <button class="btn btn-primario" type="submit">Salvar Profissional e Grade</button>
+            </form>
+
+            <hr style="margin:1.2rem 0;border:none;border-top:1px solid var(--cinza-200);">
+            <h3>Registrar Bloqueio de Agenda / Ausência (RF-PRO-03)</h3>
+            <form id="form-bloqueio">
+              <div class="grid-2col">
+                <div class="campo">
+                  <label for="blq-profissional">Profissional</label>
+                  <select id="blq-profissional" required></select>
+                </div>
+                <div class="campo">
+                  <label for="blq-data">Data</label>
+                  <input type="date" id="blq-data" required>
+                </div>
+              </div>
+              <div class="grid-2col">
+                <div class="campo">
+                  <label for="blq-inicio">Hora inicial</label>
+                  <input type="time" id="blq-inicio" value="10:00" required>
+                </div>
+                <div class="campo">
+                  <label for="blq-fim">Hora final</label>
+                  <input type="time" id="blq-fim" value="11:00" required>
+                </div>
+              </div>
+              <div class="campo">
+                <label for="blq-motivo">Motivo do bloqueio <span class="obrigatorio">*</span></label>
+                <input id="blq-motivo" placeholder="Ex.: Reunião clínica, férias, feriado" required>
+              </div>
+              <button class="btn btn-secundario" type="submit">Registrar Bloqueio</button>
+            </form>
+          </div>
+
+          <div class="cartao painel-secao">
+            <h3>Profissionais da Clínica</h3>
+            <table class="tabela-dados">
+              <thead>
+                <tr><th>Cor</th><th>Nome</th><th>Especialidade</th><th>Registro</th><th>Dias de Grade</th></tr>
+              </thead>
+              <tbody id="tbody-profissionais"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           ABA 4: RELATÓRIOS OPERACIONAIS SIMPLES (RF-VIS-04 / RNF-PER-02)
+           =================================================================== -->
+      <section class="conteudo-aba oculto" id="aba-relatorios">
+        <div class="cartao painel-secao">
+          <div class="cabecalho-secao">
+            <h3>Relatório Operacional de Atendimentos (RF-VIS-04)</h3>
+            <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+              <input type="date" id="rel-inicio" style="width:auto;">
+              <span>até</span>
+              <input type="date" id="rel-fim" style="width:auto;">
+              <button class="btn btn-primario btn-pequeno" id="btn-filtrar-relatorio" type="button">Gerar Relatório</button>
+            </div>
+          </div>
+          <div class="grid-kpi" id="kpis-relatorio"></div>
+          <table class="tabela-dados">
+            <thead>
+              <tr><th>Data</th><th>Horário</th><th>Paciente</th><th>Profissional</th><th>Tipo</th><th>Status</th></tr>
+            </thead>
+            <tbody id="tbody-relatorio"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           ABA 5: LOGS DE AUDITORIA (RF-CFG-02 / RNF-SEG-01)
+           =================================================================== -->
+      <section class="conteudo-aba oculto" id="aba-auditoria">
+        <div class="cartao painel-secao">
+          <div class="cabecalho-secao">
+            <h3>Histórico de Auditoria de Operações (RF-CFG-02 / RNF-SEG-01)</h3>
+            <button class="btn btn-secundario btn-pequeno" id="btn-atualizar-auditoria" type="button">Atualizar</button>
+          </div>
+          <table class="tabela-dados">
+            <thead>
+              <tr><th>Data/Hora</th><th>Usuário</th><th>Operação</th><th>Agendamento</th><th>Detalhes</th></tr>
+            </thead>
+            <tbody id="tbody-auditoria"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           ABA 6: USUÁRIOS E PERFIS DE ACESSO (RF-AUT-03 / RF-AUT-04)
+           =================================================================== -->
+      <section class="conteudo-aba oculto" id="aba-usuarios">
+        <div class="grid-2col">
+          <div class="cartao painel-secao">
+            <h3>Novo Usuário (RF-AUT-03)</h3>
+            <form id="form-usuario">
+              <div class="campo">
+                <label for="usr-nome">Nome completo <span class="obrigatorio">*</span></label>
+                <input id="usr-nome" required>
+              </div>
+              <div class="grid-2col">
+                <div class="campo">
+                  <label for="usr-login">Login <span class="obrigatorio">*</span></label>
+                  <input id="usr-login" required>
+                </div>
+                <div class="campo">
+                  <label for="usr-senha">Senha (mín. 8 caracteres, letras e números) <span class="obrigatorio">*</span></label>
+                  <input type="password" id="usr-senha" required>
+                </div>
+              </div>
+              <div class="grid-2col">
+                <div class="campo">
+                  <label for="usr-perfil">Perfil de Acesso <span class="obrigatorio">*</span></label>
+                  <select id="usr-perfil">
+                    <option value="RECEPCAO">Recepção</option>
+                    <option value="PROFISSIONAL">Profissional</option>
+                    <option value="ADMINISTRADOR">Administrador</option>
+                  </select>
+                </div>
+                <div class="campo">
+                  <label for="usr-profissional">Profissional vinculado (se perfil Profissional)</label>
+                  <select id="usr-profissional"></select>
+                </div>
+              </div>
+              <button class="btn btn-primario" type="submit">Criar Usuário</button>
+            </form>
+          </div>
+          <div class="cartao painel-secao">
+            <h3>Contas e Perfis Cadastrados</h3>
+            <table class="tabela-dados">
+              <thead>
+                <tr><th>Nome</th><th>Login</th><th>Perfil</th><th>Status</th></tr>
+              </thead>
+              <tbody id="tbody-usuarios"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================
+           ABA 7: CONFIGURAÇÕES DA CLÍNICA (RF-CFG-01 / RN-02 / RNF-SUP-03)
+           =================================================================== -->
+      <section class="conteudo-aba oculto" id="aba-configuracoes">
+        <div class="cartao painel-secao" style="max-width:620px;">
+          <h3>Parametrização de Funcionamento da Clínica (RF-CFG-01)</h3>
+          <form id="form-configuracao">
+            <div class="campo">
+              <label for="cfg-nome">Nome da Clínica</label>
+              <input id="cfg-nome" required>
+            </div>
+            <div class="grid-2col">
+              <div class="campo">
+                <label for="cfg-abertura">Horário de Abertura (24h)</label>
+                <input type="time" id="cfg-abertura" required>
+              </div>
+              <div class="campo">
+                <label for="cfg-fechamento">Horário de Fechamento (24h)</label>
+                <input type="time" id="cfg-fechamento" required>
+              </div>
+            </div>
+            <div class="grid-2col">
+              <div class="campo">
+                <label for="cfg-duracao">Duração Padrão da Sessão (minutos — RN-02)</label>
+                <input type="number" id="cfg-duracao" step="5" min="10" max="240" required>
+              </div>
+              <div class="campo">
+                <label for="cfg-sessao">Expiração por Inatividade (minutos — RF-AUT-02)</label>
+                <input type="number" id="cfg-sessao" min="5" max="480" required>
+              </div>
+            </div>
+            <button class="btn btn-primario" type="submit">Salvar Parâmetros</button>
+          </form>
+        </div>
+      </section>
     </div>
-  </main>
+  </div>
+
+  <!-- MODAL DE CONFIRMAÇÃO DE CANCELAMENTO (Heurística 3 da Unidade 3) -->
+  <div class="modal-backdrop oculto" id="modal-cancelamento">
+    <div class="modal-card">
+      <h3>Confirmar Cancelamento de Agendamento (RF-AGE-05)</h3>
+      <p id="resumo-modal-cancelamento" style="color:var(--cinza-700);"></p>
+      <div class="campo">
+        <label for="input-motivo-cancelamento">Motivo do cancelamento <span class="obrigatorio">*</span></label>
+        <input id="input-motivo-cancelamento" placeholder="Ex.: Paciente solicitou desmarcação por viagem" required>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:0.5rem;">
+        <button class="btn btn-secundario" id="btn-fechar-modal-cancelar" type="button">Voltar</button>
+        <button class="btn btn-perigo" id="btn-confirmar-cancelamento" type="button">Confirmar Cancelamento</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE AJUDA / GUIA RÁPIDO ON-LINE (RNF-US-05 / RNF-US-07) -->
+  <div class="modal-backdrop oculto" id="modal-ajuda">
+    <div class="modal-card">
+      <h3>Guia Rápido do Usuário — Planweek (RNF-US-05 / RNF-US-07)</h3>
+      <p>Bem-vindo ao sistema de agendamento semanal da clínica:</p>
+      <ol style="line-height:1.55;color:var(--cinza-700);padding-left:1.2rem;">
+        <li><strong>Consultar Agenda (RF-VIS-01/02):</strong> Escolha o profissional no topo e alterne entre visão <em>Diária</em> ou <em>Semanal</em>. Horários são exibidos no formato 24h em blocos de 30 minutos e datas em <code>dd/mm/aaaa</code>.</li>
+        <li><strong>Busca Rápida de Pacientes (RF-PAC-02):</strong> Digite parte do nome ou CPF na barra do topo para localizar o paciente em menos de 3 segundos.</li>
+        <li><strong>Novo Agendamento e Recorrência Semanal (RF-AGE-01/02):</strong> Clique sobre qualquer bloco verde (<em>Horário Livre</em>) ou no botão <em>+ Novo Agendamento</em>. Para tratamentos contínuos, marque <strong>Repetir Semanalmente</strong> e defina o número de semanas.</li>
+        <li><strong>Prevenção de Conflitos (RF-AGE-03):</strong> O validador em tempo real confere todas as semanas antes de habilitar a confirmação, impedindo sobreposição de horários.</li>
+        <li><strong>Remarcar ou Cancelar (RF-AGE-04/05):</strong> Clique em um agendamento na grade. Se fizer parte de uma série semanal, escolha entre aplicar a mudança <em>Apenas a este</em> ou a <em>Este e próximos</em>.</li>
+        <li><strong>Impressão (RF-VIS-03):</strong> Clique em <em>[Imprimir Agenda A4]</em> ou pressione <code>Ctrl+P</code> para gerar a folha limpa para consultório.</li>
+      </ol>
+      <div style="text-align:right;">
+        <button class="btn btn-primario" id="btn-fechar-ajuda" type="button">Entendi</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/app.js"></script>
 </body>
 </html>
