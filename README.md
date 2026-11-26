@@ -26,17 +26,19 @@ Aplicação web desenvolvida na disciplina de **Projeto Integrador II** (Curso T
 # 1. Instalar dependências
 npm install
 
-# 2. Popular o banco SQLite com dados de demonstração (Protótipo Unidade 3)
-npm run seed
+# 2. Popular (ou resetar) o banco SQLite com dados de demonstração na semana atual
+npm run seed:reset
 
-# 3. Iniciar o servidor HTTP (http://localhost:3000)
+# 3. Inspecionar as tabelas e registros do banco SQLite no terminal (para demonstração em aula)
+npm run db:status
+
+# 4. Iniciar o servidor HTTP (http://localhost:3000)
 npm start
 ```
 
-### Credenciais de Demonstração (criadas pelo `npm run seed`)
-- **Administrador:** `admin` / `Admin@123` (ou `angela` / `Admin@123`, `felipe` / `Admin@123`)
-- **Recepção:** `luana` / `Recep@123`
-- **Profissional:** `helena` / `Prof@1234`
+### Credenciais de Demonstração (criadas pelo `npm run seed:reset`)
+- **Administrador:** `admin` (ou `administrador`) / Senha: `admin1`
+- **Recepção:** `recepcao` (ou `recep`) / Senha: `recep1`
 
 ---
 

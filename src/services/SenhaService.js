@@ -10,8 +10,8 @@ const TAMANHO_CHAVE = 64;
  */
 class SenhaService {
   validarForca(senha) {
-    if (typeof senha !== 'string' || senha.length < 8) {
-      throw new ErroValidacao('A senha deve ter pelo menos 8 caracteres.');
+    if (typeof senha !== 'string' || senha.length < 6) {
+      throw new ErroValidacao('A senha deve ter pelo menos 6 caracteres.');
     }
     if (!/[A-Za-z]/.test(senha) || !/\d/.test(senha)) {
       throw new ErroValidacao('A senha deve conter letras e números.');

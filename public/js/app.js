@@ -6,11 +6,31 @@
 (function () {
   const NOMES_DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 
+  const PERMISSOES_PERFIL = {
+    ADMINISTRADOR: [
+      'agenda:ler', 'agendamentos:escrever',
+      'pacientes:ler', 'pacientes:escrever',
+      'profissionais:ler', 'profissionais:escrever',
+      'config:ler', 'config:escrever',
+      'usuarios:gerenciar', 'auditoria:ler', 'relatorios:ler',
+    ],
+    RECEPCAO: [
+      'agenda:ler', 'agendamentos:escrever',
+      'pacientes:ler', 'pacientes:escrever',
+      'profissionais:ler', 'config:ler', 'relatorios:ler',
+    ],
+    PROFISSIONAL: [
+      'agenda:ler', 'pacientes:ler', 'profissionais:ler', 'config:ler',
+    ],
+  };
+
   const estado = {
     usuario: null,
     config: null,
     profissionais: [],
+    todosProfissionais: [],
     pacientes: [],
+    todosPacientes: [],
     profissionalId: null,
     modoVisao: 'semanal', // 'semanal' | 'diaria'
     dataRef: hojeISO(),
@@ -18,6 +38,12 @@
     bloqueios: [],
     agendamentoSelecionado: null,
   };
+
+  function temPermissao(acao) {
+    if (!estado.usuario) return false;
+    const lista = PERMISSOES_PERFIL[estado.usuario.perfil] || [];
+    return lista.includes(acao);
+  }
 
   function hojeISO() {
     const d = new Date();
@@ -78,10 +104,12 @@
       document.getElementById('nome-usuario-logado').textContent = `● ${estado.usuario.nome}`;
       document.getElementById('perfil-usuario-logado').textContent = `Perfil: ${estado.usuario.perfil} • Sessão ativa`;
 
-      // Oculta abas restritas conforme o perfil (RF-AUT-04)
-      if (estado.usuario.perfil !== 'ADMINISTRADOR') {
-        document.querySelectorAll('[data-permissao="auditoria:ler"], [data-permissao="usuarios:gerenciar"], [data-permissao="config:escrever"]').forEach((b) => b.classList.add('oculto'));
-      }
+      // Oculta abas e formulários restritos conforme o perfil (RF-AUT-04)
+      document.querySelectorAll('[data-permissao]').forEach((el) => {
+        if (!temPermissao(el.dataset.permissao)) {
+          el.classList.add('oculto');
+        }
+      });
       if (estado.usuario.perfil === 'PROFISSIONAL') {
         document.getElementById('painel-form-agendamento').classList.add('oculto');
         document.getElementById('btn-novo-agendamento').classList.add('oculto');
@@ -96,14 +124,18 @@
   }
 
   async function carregarDadosBase() {
-    const [config, profissionais, pacientes] = await Promise.all([
+    const [config, profissionais, todosProfissionais, pacientes, todosPacientes] = await Promise.all([
       api('/api/configuracao'),
       api('/api/profissionais'),
+      api('/api/profissionais?inativos=true'),
       api('/api/pacientes?limite=100'),
+      api('/api/pacientes?inativos=true&limite=100'),
     ]);
     estado.config = config;
     estado.profissionais = profissionais;
+    estado.todosProfissionais = todosProfissionais;
     estado.pacientes = pacientes;
+    estado.todosPacientes = todosPacientes;
 
     document.getElementById('info-duracao-sidebar').textContent = config.duracaoPadraoMin;
     document.getElementById('badge-expediente').textContent =
@@ -151,6 +183,8 @@
 
     const inputData = document.getElementById('ag-data');
     if (!inputData.value) inputData.value = estado.dataRef;
+    const inputBlqData = document.getElementById('blq-data');
+    if (inputBlqData && !inputBlqData.value) inputBlqData.value = estado.dataRef;
   }
 
   function atualizarCorProfissional() {
@@ -181,6 +215,7 @@
     estado.bloqueios = dados.bloqueios || [];
 
     renderizarGrade(dias, prof);
+    renderizarTabelaBloqueios();
     await validarConflitoTempoReal();
   }
 
@@ -248,10 +283,14 @@
               </td>`;
             }
             if (info.tipo === 'bloqueado') {
+              const btnRem = temPermissao('agendamentos:escrever')
+                ? `<button type="button" class="btn btn-perigo btn-pequeno" style="margin-top:0.25rem;padding:0.1rem 0.35rem;font-size:0.7rem;" data-acao="remover-bloqueio" data-bloqueio-id="${info.bloqueio.id}">× Liberar</button>`
+                : '';
               return `<td>
                 <div class="slot-card slot-bloqueado" title="${info.bloqueio.motivo}">
                   <strong>[Bloqueio de Agenda]</strong>
                   <span>${info.bloqueio.motivo}</span>
+                  ${btnRem}
                 </div>
               </td>`;
             }
@@ -412,36 +451,76 @@
   }
 
   // ---------- Cadastros, Relatórios e Auditoria ----------
-  function renderizarTabelaPacientes(lista = estado.pacientes) {
+  function renderizarTabelaPacientes(lista = estado.todosPacientes) {
     const tbody = document.getElementById('tbody-pacientes');
+    const podeEditar = temPermissao('pacientes:escrever');
     tbody.innerHTML = lista
-      .map(
-        (p) => `<tr>
+      .map((p) => {
+        const acoes = podeEditar
+          ? `<button class="btn btn-secundario btn-pequeno" data-editar-pac="${p.id}" type="button">Editar</button>
+             <button class="btn ${p.ativo ? 'btn-perigo' : 'btn-sucesso'} btn-pequeno" data-alternar-pac="${p.id}" data-ativo="${p.ativo ? '1' : '0'}" type="button">
+               ${p.ativo ? 'Inativar' : 'Reativar'}
+             </button>`
+          : '—';
+        return `<tr>
           <td><strong>${p.nomeCompleto}</strong></td>
           <td>${p.cpf || '—'}</td>
           <td>${p.telefone}</td>
           <td>${p.ativo ? 'Ativo' : 'Inativo'}</td>
-          <td>
-            <button class="btn btn-secundario btn-pequeno" data-editar-pac="${p.id}" type="button">Editar</button>
-          </td>
-        </tr>`
-      )
+          <td style="display:flex;gap:0.35rem;flex-wrap:wrap;">${acoes}</td>
+        </tr>`;
+      })
       .join('');
   }
 
   function renderizarTabelaProfissionais() {
     const tbody = document.getElementById('tbody-profissionais');
-    tbody.innerHTML = estado.profissionais
+    const podeEditar = temPermissao('profissionais:escrever');
+    tbody.innerHTML = estado.todosProfissionais
       .map((p) => {
         const dias = [...new Set((p.disponibilidades || []).map((d) => NOMES_DIAS[d.diaSemana].slice(0, 3)))].join(', ');
+        const acoes = podeEditar
+          ? `<button class="btn btn-secundario btn-pequeno" data-editar-prof="${p.id}" type="button">Editar</button>
+             <button class="btn ${p.ativo ? 'btn-perigo' : 'btn-sucesso'} btn-pequeno" data-alternar-prof="${p.id}" data-ativo="${p.ativo ? '1' : '0'}" type="button">
+               ${p.ativo ? 'Inativar' : 'Reativar'}
+             </button>`
+          : '—';
         return `<tr>
           <td><span class="ponto-cor" style="background:${p.corAgenda}"></span></td>
           <td><strong>${p.nome}</strong></td>
           <td>${p.especialidade}</td>
           <td>${p.registroConselho || '—'}</td>
           <td>${dias || 'Expediente geral'}</td>
+          <td>${p.ativo ? 'Ativo' : 'Inativo'}</td>
+          <td style="display:flex;gap:0.35rem;flex-wrap:wrap;">${acoes}</td>
         </tr>`;
       })
+      .join('');
+  }
+
+  function renderizarTabelaBloqueios() {
+    const tbody = document.getElementById('tbody-bloqueios');
+    if (!tbody) return;
+    const podeRemover = temPermissao('agendamentos:escrever');
+    if (!estado.bloqueios || estado.bloqueios.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="4" style="color:var(--cinza-500);">Nenhum bloqueio no período selecionado.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = estado.bloqueios
+      .map(
+        (b) => `<tr>
+          <td>${formatarBR(b.data)}</td>
+          <td>${b.horaInicio} – ${b.horaFim}</td>
+          <td>${b.motivo}</td>
+          <td>
+            ${
+              podeRemover
+                ? `<button class="btn btn-perigo btn-pequeno" data-remover-blq="${b.id}" type="button">Remover</button>`
+                : '—'
+            }
+          </td>
+        </tr>`
+      )
       .join('');
   }
 
@@ -493,14 +572,21 @@
   async function carregarUsuarios() {
     const lista = await api('/api/usuarios');
     document.getElementById('tbody-usuarios').innerHTML = lista
-      .map(
-        (u) => `<tr>
+      .map((u) => {
+        const ehProprio = estado.usuario && estado.usuario.id === u.id;
+        const btnAtivo = ehProprio
+          ? '<small style="color:var(--cinza-500);">Sessão atual</small>'
+          : `<button class="btn ${u.ativo ? 'btn-perigo' : 'btn-sucesso'} btn-pequeno" data-alternar-usr="${u.id}" data-ativo="${u.ativo ? '1' : '0'}" type="button">
+               ${u.ativo ? 'Inativar' : 'Reativar'}
+             </button>`;
+        return `<tr>
           <td><strong>${u.nome}</strong></td>
           <td>${u.login}</td>
           <td>${u.perfil}</td>
           <td>${u.ativo ? 'Ativo' : 'Inativo'}</td>
-        </tr>`
-      )
+          <td>${btnAtivo}</td>
+        </tr>`;
+      })
       .join('');
   }
 
@@ -614,7 +700,20 @@
     document.getElementById('btn-limpar-form-ag').addEventListener('click', limparFormularioAgendamento);
 
     // Clique na grade de horários
-    document.getElementById('tbody-agenda').addEventListener('click', (e) => {
+    document.getElementById('tbody-agenda').addEventListener('click', async (e) => {
+      const btnBlq = e.target.closest('[data-acao="remover-bloqueio"]');
+      if (btnBlq) {
+        try {
+          await api(`/api/profissionais/${estado.profissionalId}/bloqueios/${btnBlq.dataset.bloqueioId}`, {
+            method: 'DELETE',
+          });
+          alerta('Bloqueio removido e horário liberado na agenda!');
+          await carregarAgenda();
+        } catch (err) {
+          alerta(err.message, 'erro');
+        }
+        return;
+      }
       const card = e.target.closest('.slot-card');
       if (!card) return;
       if (card.dataset.acao === 'novo') selecionarSlotLivre(card.dataset.data, card.dataset.hora);
@@ -750,10 +849,23 @@
       document.getElementById('form-paciente').reset();
       document.getElementById('pac-id').value = '';
     });
-    document.getElementById('tbody-pacientes').addEventListener('click', (e) => {
+    document.getElementById('tbody-pacientes').addEventListener('click', async (e) => {
+      const btnAlt = e.target.closest('[data-alternar-pac]');
+      if (btnAlt) {
+        try {
+          const id = btnAlt.dataset.alternarPac;
+          const novoAtivo = btnAlt.dataset.ativo !== '1';
+          await api(`/api/pacientes/${id}/ativo`, { method: 'PATCH', body: { ativo: novoAtivo } });
+          await carregarDadosBase();
+          alerta(novoAtivo ? 'Paciente reativado com sucesso!' : 'Paciente inativado (histórico preservado).');
+        } catch (err) {
+          alerta(err.message, 'erro');
+        }
+        return;
+      }
       const btn = e.target.closest('[data-editar-pac]');
       if (!btn) return;
-      const p = estado.pacientes.find((x) => x.id === Number(btn.dataset.editarPac));
+      const p = estado.todosPacientes.find((x) => x.id === Number(btn.dataset.editarPac));
       if (!p) return;
       document.getElementById('pac-id').value = p.id;
       document.getElementById('pac-nome').value = p.nomeCompleto;
@@ -772,26 +884,87 @@
     document.getElementById('form-profissional').addEventListener('submit', async (e) => {
       e.preventDefault();
       try {
+        const id = document.getElementById('prof-id').value;
         const dias = [...document.querySelectorAll('#checkboxes-dias-prof input:checked')].map((c) => Number(c.value));
         const horaInicio = document.getElementById('prof-hora-ini').value;
         const horaFim = document.getElementById('prof-hora-fim').value;
-        await api('/api/profissionais', {
-          method: 'POST',
-          body: {
-            nome: document.getElementById('prof-nome').value,
-            especialidade: document.getElementById('prof-especialidade').value,
-            registroConselho: document.getElementById('prof-registro').value,
-            corAgenda: document.getElementById('prof-cor').value,
-            disponibilidades: dias.map((diaSemana) => ({ diaSemana, horaInicio, horaFim })),
-          },
-        });
+        const body = {
+          nome: document.getElementById('prof-nome').value,
+          especialidade: document.getElementById('prof-especialidade').value,
+          registroConselho: document.getElementById('prof-registro').value,
+          corAgenda: document.getElementById('prof-cor').value,
+          disponibilidades: dias.map((diaSemana) => ({ diaSemana, horaInicio, horaFim })),
+        };
+        if (id) {
+          await api(`/api/profissionais/${id}`, { method: 'PUT', body });
+        } else {
+          await api('/api/profissionais', { method: 'POST', body });
+        }
         document.getElementById('form-profissional').reset();
+        document.getElementById('prof-id').value = '';
         await carregarDadosBase();
-        alerta('Profissional e grade semanal cadastrados!');
+        await carregarAgenda();
+        alerta(id ? 'Profissional e grade atualizados!' : 'Profissional e grade semanal cadastrados!');
       } catch (err) {
         alerta(err.message, 'erro');
       }
     });
+    const btnLimparProf = document.getElementById('btn-limpar-profissional');
+    if (btnLimparProf) {
+      btnLimparProf.addEventListener('click', () => {
+        document.getElementById('form-profissional').reset();
+        document.getElementById('prof-id').value = '';
+      });
+    }
+    document.getElementById('tbody-profissionais').addEventListener('click', async (e) => {
+      const btnAlt = e.target.closest('[data-alternar-prof]');
+      if (btnAlt) {
+        try {
+          const id = btnAlt.dataset.alternarProf;
+          const novoAtivo = btnAlt.dataset.ativo !== '1';
+          await api(`/api/profissionais/${id}/ativo`, { method: 'PATCH', body: { ativo: novoAtivo } });
+          await carregarDadosBase();
+          await carregarAgenda();
+          alerta(novoAtivo ? 'Profissional reativado!' : 'Profissional inativado.');
+        } catch (err) {
+          alerta(err.message, 'erro');
+        }
+        return;
+      }
+      const btnEd = e.target.closest('[data-editar-prof]');
+      if (!btnEd) return;
+      const p = estado.todosProfissionais.find((x) => x.id === Number(btnEd.dataset.editarProf));
+      if (!p) return;
+      document.getElementById('prof-id').value = p.id;
+      document.getElementById('prof-nome').value = p.nome;
+      document.getElementById('prof-especialidade').value = p.especialidade;
+      document.getElementById('prof-registro').value = p.registroConselho || '';
+      document.getElementById('prof-cor').value = p.corAgenda || '#2563eb';
+      const diasAtivos = new Set((p.disponibilidades || []).map((d) => Number(d.diaSemana)));
+      document.querySelectorAll('#checkboxes-dias-prof input').forEach((chk) => {
+        chk.checked = diasAtivos.size === 0 ? Number(chk.value) <= 5 : diasAtivos.has(Number(chk.value));
+      });
+      if (p.disponibilidades && p.disponibilidades.length > 0) {
+        document.getElementById('prof-hora-ini').value = p.disponibilidades[0].horaInicio;
+        document.getElementById('prof-hora-fim').value = p.disponibilidades[0].horaFim;
+      }
+    });
+    const tbodyBlq = document.getElementById('tbody-bloqueios');
+    if (tbodyBlq) {
+      tbodyBlq.addEventListener('click', async (e) => {
+        const btn = e.target.closest('[data-remover-blq]');
+        if (!btn) return;
+        try {
+          await api(`/api/profissionais/${estado.profissionalId}/bloqueios/${btn.dataset.removerBlq}`, {
+            method: 'DELETE',
+          });
+          alerta('Bloqueio de agenda removido!');
+          await carregarAgenda();
+        } catch (err) {
+          alerta(err.message, 'erro');
+        }
+      });
+    }
 
     document.getElementById('form-bloqueio').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -833,6 +1006,19 @@
         document.getElementById('form-usuario').reset();
         await carregarUsuarios();
         alerta('Usuário criado com sucesso!');
+      } catch (err) {
+        alerta(err.message, 'erro');
+      }
+    });
+    document.getElementById('tbody-usuarios').addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-alternar-usr]');
+      if (!btn) return;
+      try {
+        const id = btn.dataset.alternarUsr;
+        const novoAtivo = btn.dataset.ativo !== '1';
+        await api(`/api/usuarios/${id}/ativo`, { method: 'PATCH', body: { ativo: novoAtivo } });
+        await carregarUsuarios();
+        alerta(novoAtivo ? 'Usuário reativado!' : 'Usuário inativado e sessão bloqueada.');
       } catch (err) {
         alerta(err.message, 'erro');
       }

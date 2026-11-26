@@ -9,12 +9,28 @@ const { inicioDaSemana, adicionarDias, dataLocalISO } = require('../domain/datas
  * Popula o banco SQLite do Planweek com dados realistas de demonstração
  * correspondentes ao Protótipo da Unidade 3 (RNF-CON-04 / RK-07).
  */
-function executarSeed(db = abrirBanco(env.caminhoBanco), { silencioso = false } = {}) {
+function executarSeed(db = abrirBanco(env.caminhoBanco), { silencioso = false, resetar = false } = {}) {
+  if (resetar) {
+    db.exec(`
+      DELETE FROM log_auditoria;
+      DELETE FROM agendamento;
+      DELETE FROM serie_recorrencia;
+      DELETE FROM bloqueio_agenda;
+      DELETE FROM disponibilidade_semanal;
+      DELETE FROM usuario;
+      DELETE FROM profissional;
+      DELETE FROM paciente;
+      DELETE FROM configuracao_clinica;
+      DELETE FROM sqlite_sequence;
+    `);
+    if (!silencioso) console.log('[Planweek Seed] Dados anteriores removidos (--reset).');
+  }
+
   const c = criarContainer(db);
   inicializarDados(c, { log: silencioso ? () => {} : console.log });
 
   if (c.repos.profissional.listar({ incluirInativos: true }).length > 0) {
-    if (!silencioso) console.log('[Planweek Seed] Dados já existentes. Seed ignorado.');
+    if (!silencioso) console.log('[Planweek Seed] Dados já existentes. Use "npm run seed:reset" para recriar na semana atual.');
     return c;
   }
 
@@ -47,27 +63,9 @@ function executarSeed(db = abrirBanco(env.caminhoBanco), { silencioso = false } 
     })),
   });
 
-  // 2. Contas da Equipe e Perfis (RF-AUT-03 / RF-AUT-04)
+  // 2. Contas da Equipe e Perfis (RF-AUT-03 / RF-AUT-04): apenas Administrador e Recepção
   c.services.usuarios.criar(
-    { nome: 'Ângela (Administração)', login: 'angela', senha: 'Admin@123', perfil: PerfilAcesso.ADMINISTRADOR },
-    admin
-  );
-  c.services.usuarios.criar(
-    { nome: 'Luana (Recepção)', login: 'luana', senha: 'Recep@123', perfil: PerfilAcesso.RECEPCAO },
-    admin
-  );
-  c.services.usuarios.criar(
-    { nome: 'Felipe (Administração)', login: 'felipe', senha: 'Admin@123', perfil: PerfilAcesso.ADMINISTRADOR },
-    admin
-  );
-  c.services.usuarios.criar(
-    {
-      nome: 'Dra. Helena Costa',
-      login: 'helena',
-      senha: 'Prof@1234',
-      perfil: PerfilAcesso.PROFISSIONAL,
-      profissionalId: draHelena.id,
-    },
+    { nome: 'Recepção', login: 'recepcao', senha: 'recep1', perfil: PerfilAcesso.RECEPCAO },
     admin
   );
 
@@ -175,13 +173,14 @@ function executarSeed(db = abrirBanco(env.caminhoBanco), { silencioso = false } 
   });
 
   if (!silencioso) {
-    console.log('[Planweek Seed] Base populada com sucesso! Logins: admin/Admin@123, luana/Recep@123, helena/Prof@1234');
+    console.log('[Planweek Seed] Base populada com sucesso! Logins: admin / admin1 | recepcao / recep1');
   }
   return c;
 }
 
 if (require.main === module) {
-  executarSeed();
+  const resetar = process.argv.includes('--reset');
+  executarSeed(undefined, { resetar });
 }
 
 module.exports = { executarSeed };

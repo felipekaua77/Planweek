@@ -2,7 +2,7 @@ const { PerfilAcesso } = require('../domain/enums');
 const Usuario = require('../domain/Usuario');
 const ConfiguracaoClinica = require('../domain/ConfiguracaoClinica');
 
-const SENHA_ADMIN_INICIAL = 'Admin@123';
+const SENHA_ADMIN_INICIAL = 'admin1';
 
 /**
  * Garante os dados mínimos para o primeiro acesso:
