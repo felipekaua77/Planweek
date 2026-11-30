@@ -3,6 +3,17 @@
   const form = document.getElementById('form-login');
   const mensagem = document.getElementById('mensagem');
   const botao = document.getElementById('btn-entrar');
+  const inputSenha = document.getElementById('senha');
+  const btnToggleSenha = document.getElementById('btn-toggle-senha');
+
+  if (btnToggleSenha && inputSenha) {
+    btnToggleSenha.addEventListener('click', () => {
+      const oculto = inputSenha.type === 'password';
+      inputSenha.type = oculto ? 'text' : 'password';
+      btnToggleSenha.textContent = oculto ? 'Ocultar' : 'Mostrar';
+      inputSenha.focus();
+    });
+  }
 
   function mostrar(texto, tipo) {
     mensagem.textContent = texto;
@@ -33,7 +44,7 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ login, senha }),
       });
-      const dados = await resposta.json();
+      const dados = await resposta.json().catch(() => ({}));
       if (!resposta.ok) throw new Error(dados.erro || 'Não foi possível entrar.');
       location.href = '/app.html';
     } catch (erro) {

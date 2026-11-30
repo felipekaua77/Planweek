@@ -84,6 +84,30 @@ input, select, textarea {
 }
 textarea { resize: vertical; min-height: 60px; }
 input[type="checkbox"], input[type="radio"] { width: auto; }
+.campo-senha-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.campo-senha-wrap input {
+  padding-right: 4.8rem;
+}
+.btn-ver-senha {
+  position: absolute;
+  right: 0.4rem;
+  background: transparent;
+  border: 1px solid var(--cinza-300);
+  border-radius: 5px;
+  padding: 0.2rem 0.5rem;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--cinza-700);
+  cursor: pointer;
+}
+.btn-ver-senha:hover {
+  background: var(--cinza-200);
+  color: var(--cinza-900);
+}
 
 /* ---------- Alertas ---------- */
 .alerta {

@@ -1,5 +1,5 @@
 const request = require('supertest');
-const { abrirBanco } = require('../src/database/conexao');
+const { abrirBanco, BancoMemoriaJS } = require('../src/database/conexao');
 const {
   inicializarDados,
   obterSenhaAdminInicial,
@@ -309,6 +309,36 @@ describe('Netlify Serverless Functions + Sincronização com Banco na Nuvem Turs
     const encontrados = JSON.parse(respBusca.body);
     expect(encontrados).toHaveLength(1);
     expect(encontrados[0].nomeCompleto).toBe('Paciente Persistido no Turso');
+  });
+
+  test('motor em memória 100% JS (BancoMemoriaJS) executa seed, login e agenda sem binário C++ no AWS Lambda', async () => {
+    const dbPuroJS = new BancoMemoriaJS();
+    const handler = criarHandlerServerless({
+      db: dbPuroJS,
+      tursoUrl: '',
+      tursoToken: '',
+      autoSeed: true,
+      sessionSecret: 'segredo-puro-js-serverless-mais-de-32-caracteres',
+      cookieSecure: false,
+    });
+
+    const respLogin = await handler({
+      httpMethod: 'POST',
+      path: '/api/auth/login',
+      headers: { 'Content-Type': 'application/json', Host: 'planweekk.netlify.app' },
+      body: JSON.stringify({ login: 'administrador', senha: SENHA_ADMIN_INICIAL }),
+    });
+    expect(respLogin.statusCode).toBe(200);
+    const cookie = respLogin.headers['set-cookie'].split(';')[0];
+
+    const respAgenda = await handler({
+      httpMethod: 'GET',
+      path: '/api/agendamentos',
+      headers: { Cookie: cookie, Host: 'planweekk.netlify.app' },
+    });
+    expect(respAgenda.statusCode).toBe(200);
+    const dadosAgenda = JSON.parse(respAgenda.body);
+    expect(dadosAgenda.agendamentos.length).toBeGreaterThan(0);
   });
 });
 
