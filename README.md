@@ -37,8 +37,8 @@ npm start
 ```
 
 ### Credenciais de Demonstração (criadas pelo `npm run seed:reset`)
-- **Administrador:** `admin` (ou `administrador`) / Senha: `admin1`
-- **Recepção:** `recepcao` (ou `recep`) / Senha: `recep1`
+- **Administrador:** `admin` (ou `administrador`) / Senha: `8PGUcJmGV0uZ@9A`
+- **Recepção:** `recepcao` (ou `recep`) / Senha: `K1uLcI8xxnW1#4R`
 
 ---
 

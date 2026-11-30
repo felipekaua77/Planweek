@@ -1,6 +1,6 @@
 const env = require('../config/env');
 const { abrirBanco } = require('./conexao');
-const { inicializarDados, SENHA_ADMIN_INICIAL } = require('./inicializacao');
+const { inicializarDados, SENHA_ADMIN_INICIAL, SENHA_RECEPCAO_INICIAL } = require('./inicializacao');
 const { criarContainer } = require('../container');
 const { PerfilAcesso, StatusAgendamento } = require('../domain/enums');
 const { inicioDaSemana, adicionarDias, dataLocalISO } = require('../domain/datas');
@@ -66,7 +66,7 @@ function executarSeed(db = abrirBanco(env.caminhoBanco), { silencioso = false, r
 
   // 2. Contas da Equipe e Perfis (RF-AUT-03 / RF-AUT-04): apenas Administrador e Recepção
   c.services.usuarios.criar(
-    { nome: 'Recepção', login: 'recepcao', senha: 'recep1', perfil: PerfilAcesso.RECEPCAO },
+    { nome: 'Recepção', login: 'recepcao', senha: SENHA_RECEPCAO_INICIAL, perfil: PerfilAcesso.RECEPCAO },
     admin
   );
 
@@ -174,7 +174,9 @@ function executarSeed(db = abrirBanco(env.caminhoBanco), { silencioso = false, r
   });
 
   if (!silencioso) {
-    console.log(`[Planweek Seed] Base populada com sucesso! Logins: admin / ${SENHA_ADMIN_INICIAL} | recepcao / recep1`);
+    console.log(
+      `[Planweek Seed] Base populada com sucesso! Logins: admin / ${SENHA_ADMIN_INICIAL} | recepcao / ${SENHA_RECEPCAO_INICIAL}`
+    );
   }
   return c;
 }

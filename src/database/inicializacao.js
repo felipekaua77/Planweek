@@ -4,6 +4,7 @@ const Usuario = require('../domain/Usuario');
 const ConfiguracaoClinica = require('../domain/ConfiguracaoClinica');
 
 const SENHA_ADMIN_INICIAL = '8PGUcJmGV0uZ@9A';
+const SENHA_RECEPCAO_INICIAL = 'K1uLcI8xxnW1#4R';
 
 /**
  * Obtém a senha inicial do administrador (RNF-SEG-01).
@@ -40,4 +41,9 @@ function inicializarDados(c, { log = console.log, senhaAdmin, ambiente } = {}) {
   }
 }
 
-module.exports = { inicializarDados, obterSenhaAdminInicial, SENHA_ADMIN_INICIAL };
+module.exports = {
+  inicializarDados,
+  obterSenhaAdminInicial,
+  SENHA_ADMIN_INICIAL,
+  SENHA_RECEPCAO_INICIAL,
+};

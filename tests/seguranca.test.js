@@ -1,6 +1,11 @@
 const request = require('supertest');
 const { abrirBanco } = require('../src/database/conexao');
-const { inicializarDados, obterSenhaAdminInicial, SENHA_ADMIN_INICIAL } = require('../src/database/inicializacao');
+const {
+  inicializarDados,
+  obterSenhaAdminInicial,
+  SENHA_ADMIN_INICIAL,
+  SENHA_RECEPCAO_INICIAL,
+} = require('../src/database/inicializacao');
 const { executarSeed } = require('../src/database/seed');
 const { obterSegredoSessao } = require('../src/config/env');
 const { criarApp } = require('../src/app');
@@ -141,7 +146,7 @@ describe('Segurança — Parte 2 e 3: Autorização (IDOR/RBAC), Proteção CSRF
     }).agendamento;
 
     const agente = request.agent(app);
-    await agente.post('/api/auth/login').send({ login: 'recepcao', senha: 'recep1' });
+    await agente.post('/api/auth/login').send({ login: 'recepcao', senha: SENHA_RECEPCAO_INICIAL });
 
     // Cliente tenta burlar enviando "agora" 10 dias antes no JSON
     const res = await agente.post(`/api/agendamentos/${ag.id}/cancelar`).send({
