@@ -1,6 +1,6 @@
 const env = require('../config/env');
 const { abrirBanco } = require('./conexao');
-const { inicializarDados } = require('./inicializacao');
+const { inicializarDados, SENHA_ADMIN_INICIAL } = require('./inicializacao');
 const { criarContainer } = require('../container');
 const { PerfilAcesso, StatusAgendamento } = require('../domain/enums');
 const { inicioDaSemana, adicionarDias, dataLocalISO } = require('../domain/datas');
@@ -174,7 +174,7 @@ function executarSeed(db = abrirBanco(env.caminhoBanco), { silencioso = false, r
   });
 
   if (!silencioso) {
-    console.log('[Planweek Seed] Base populada com sucesso! Logins: admin / admin1 | recepcao / recep1');
+    console.log(`[Planweek Seed] Base populada com sucesso! Logins: admin / ${SENHA_ADMIN_INICIAL} | recepcao / recep1`);
   }
   return c;
 }

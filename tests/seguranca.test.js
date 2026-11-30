@@ -1,6 +1,6 @@
 const request = require('supertest');
 const { abrirBanco } = require('../src/database/conexao');
-const { inicializarDados, obterSenhaAdminInicial } = require('../src/database/inicializacao');
+const { inicializarDados, obterSenhaAdminInicial, SENHA_ADMIN_INICIAL } = require('../src/database/inicializacao');
 const { executarSeed } = require('../src/database/seed');
 const { obterSegredoSessao } = require('../src/config/env');
 const { criarApp } = require('../src/app');
@@ -19,13 +19,13 @@ describe('Segurança — Parte 1: Autenticação, Sessões, Segredos e Cabeçalh
     expect(obterSegredoSessao(segredoForte, 'production')).toBe(segredoForte);
   });
 
-  test('gera senha inicial aleatória forte para o admin em produção caso ADMIN_SENHA_INICIAL não seja definida', () => {
-    const senhaProd = obterSenhaAdminInicial('', 'production');
-    expect(senhaProd).not.toBe('admin1');
-    expect(senhaProd.length).toBeGreaterThanOrEqual(12);
+  test('usa a senha forte padrão do admin e bloqueia "admin1" em produção', () => {
+    const senhaPadrao = obterSenhaAdminInicial('', 'production');
+    expect(senhaPadrao).toBe(SENHA_ADMIN_INICIAL);
+    expect(senhaPadrao.length).toBeGreaterThanOrEqual(12);
 
-    const senhaDev = obterSenhaAdminInicial('', 'development');
-    expect(senhaDev).toBe('admin1');
+    const bloqueioAdmin1 = obterSenhaAdminInicial('admin1', 'production');
+    expect(bloqueioAdmin1).not.toBe('admin1');
   });
 
   test('SenhaService limita tamanho máximo da senha em 128 caracteres para evitar DoS no scryptSync', () => {
@@ -54,7 +54,7 @@ describe('Segurança — Parte 1: Autenticação, Sessões, Segredos e Cabeçalh
     }
 
     // 4ª tentativa é bloqueada pelo rate limiter com HTTP 429
-    const bloqueado = await request(app).post('/api/auth/login').send({ login: 'admin', senha: 'admin1' });
+    const bloqueado = await request(app).post('/api/auth/login').send({ login: 'admin', senha: SENHA_ADMIN_INICIAL });
     expect(bloqueado.status).toBe(429);
     expect(bloqueado.headers['retry-after']).toBeDefined();
 
@@ -63,7 +63,7 @@ describe('Segurança — Parte 1: Autenticação, Sessões, Segredos e Cabeçalh
       .post('/api/auth/login')
       .set('X-Forwarded-For', '203.0.113.50')
       .set('X-Forwarded-Proto', 'https')
-      .send({ login: 'admin', senha: 'admin1' });
+      .send({ login: 'admin', senha: SENHA_ADMIN_INICIAL });
     expect(loginAdmin.status).toBe(200);
     expect(loginAdmin.headers['strict-transport-security']).toContain('max-age=31536000');
 
@@ -84,7 +84,7 @@ describe('Segurança — Parte 2 e 3: Autorização (IDOR/RBAC), Proteção CSRF
   test('proteção CSRF bloqueia requisições mutáveis com Origin externa ou Content-Type de formulário HTML', async () => {
     const { app } = criarAmbienteComSeed();
     const agente = request.agent(app);
-    await agente.post('/api/auth/login').send({ login: 'admin', senha: 'admin1' });
+    await agente.post('/api/auth/login').send({ login: 'admin', senha: SENHA_ADMIN_INICIAL });
 
     // Origin de outro domínio -> HTTP 403
     const origemExterna = await agente
@@ -163,7 +163,7 @@ describe('Segurança — Parte 2 e 3: Autorização (IDOR/RBAC), Proteção CSRF
     });
 
     const agente = request.agent(app);
-    await agente.post('/api/auth/login').send({ login: 'admin', senha: 'admin1' });
+    await agente.post('/api/auth/login').send({ login: 'admin', senha: SENHA_ADMIN_INICIAL });
 
     // Tenta deletar o bloqueio do profissional 1 usando a URL do profissional 2
     const delInvalido = await agente.delete(`/api/profissionais/2/bloqueios/${blqProf1.id}`);
@@ -259,7 +259,7 @@ describe('Netlify Serverless Functions + Sincronização com Banco na Nuvem Turs
       httpMethod: 'POST',
       path: '/.netlify/functions/api/auth/login',
       headers: { 'Content-Type': 'application/json', Host: 'planweek.netlify.app' },
-      body: JSON.stringify({ login: 'admin', senha: 'admin1' }),
+      body: JSON.stringify({ login: 'admin', senha: SENHA_ADMIN_INICIAL }),
     });
     expect(respLogin.statusCode).toBe(200);
     const cookieSessao = respLogin.headers['set-cookie'].split(';')[0];

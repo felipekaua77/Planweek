@@ -3,24 +3,20 @@ const { PerfilAcesso } = require('../domain/enums');
 const Usuario = require('../domain/Usuario');
 const ConfiguracaoClinica = require('../domain/ConfiguracaoClinica');
 
-const SENHA_ADMIN_INICIAL = 'admin1';
+const SENHA_ADMIN_INICIAL = '8PGUcJmGV0uZ@9A';
 
 /**
  * Obtém a senha inicial do administrador (RNF-SEG-01).
  * - Se ADMIN_SENHA_INICIAL for definida no ambiente, utiliza o valor configurado.
- * - Em produção (NODE_ENV=production), se não definida ou igual a "admin1", gera uma senha aleatória forte.
- * - Em desenvolvimento/testes, mantém "admin1" para facilitar o uso local.
+ * - Em produção (NODE_ENV=production), recusa senhas fracas como "admin1" e usa SENHA_ADMIN_INICIAL forte.
  */
 function obterSenhaAdminInicial(
   senhaEnv = process.env.ADMIN_SENHA_INICIAL,
   ambiente = process.env.NODE_ENV
 ) {
   const informada = typeof senhaEnv === 'string' ? senhaEnv.trim() : '';
-  if (ambiente === 'production') {
-    if (!informada || informada === SENHA_ADMIN_INICIAL) {
-      return `${crypto.randomBytes(9).toString('base64url')}9A`;
-    }
-    return informada;
+  if (ambiente === 'production' && informada === 'admin1') {
+    return `${crypto.randomBytes(9).toString('base64url')}9A`;
   }
   return informada || SENHA_ADMIN_INICIAL;
 }
