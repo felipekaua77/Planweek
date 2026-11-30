@@ -47,6 +47,17 @@ class ErroConflito extends ErroAplicacao {
   }
 }
 
+/** Excesso de tentativas / rate limit atingido (HTTP 429 — RNF-SEG-02). */
+class ErroMuitasTentativas extends ErroAplicacao {
+  constructor(
+    mensagem = 'Muitas tentativas seguidas. Aguarde alguns minutos antes de tentar novamente.',
+    segundosRestantes = undefined
+  ) {
+    super(mensagem, 429, segundosRestantes ? { tentarNovamenteEmSegundos: segundosRestantes } : undefined);
+    this.segundosRestantes = segundosRestantes;
+  }
+}
+
 module.exports = {
   ErroAplicacao,
   ErroValidacao,
@@ -54,4 +65,5 @@ module.exports = {
   ErroPermissao,
   ErroNaoEncontrado,
   ErroConflito,
+  ErroMuitasTentativas,
 };

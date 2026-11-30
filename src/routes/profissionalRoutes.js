@@ -44,7 +44,7 @@ module.exports = function profissionalRoutes(c) {
   });
 
   router.delete('/:id/bloqueios/:bloqueioId', exigirPermissao('agendamentos:escrever'), (req, res) => {
-    svc().removerBloqueio(req.params.bloqueioId);
+    svc().removerBloqueio(req.params.bloqueioId, req.params.id);
     res.status(204).end();
   });
 

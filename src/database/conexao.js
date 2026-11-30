@@ -12,6 +12,8 @@ function abrirBanco(caminho = process.env.DB_PATH || path.join(__dirname, '..', 
   }
   const db = new Database(caminho);
   db.pragma('journal_mode = WAL');
+  db.pragma('synchronous = NORMAL');
+  db.pragma('busy_timeout = 5000');
   db.pragma('foreign_keys = ON');
   const schema = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8');
   db.exec(schema);

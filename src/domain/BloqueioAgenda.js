@@ -23,8 +23,8 @@ class BloqueioAgenda {
     if (paraMinutos(this.horaInicio) >= paraMinutos(this.horaFim)) {
       throw new ErroValidacao('O início do bloqueio deve ser anterior ao fim.');
     }
-    if (!this.motivo || this.motivo.length < 3) {
-      throw new ErroValidacao('Informe o motivo do bloqueio (ex.: férias, reunião, feriado).');
+    if (!this.motivo || this.motivo.length < 3 || this.motivo.length > 200) {
+      throw new ErroValidacao('Informe o motivo do bloqueio (entre 3 e 200 caracteres).');
     }
     return true;
   }

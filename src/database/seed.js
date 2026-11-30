@@ -12,6 +12,7 @@ const { inicioDaSemana, adicionarDias, dataLocalISO } = require('../domain/datas
 function executarSeed(db = abrirBanco(env.caminhoBanco), { silencioso = false, resetar = false } = {}) {
   if (resetar) {
     db.exec(`
+      DELETE FROM sessao_http;
       DELETE FROM log_auditoria;
       DELETE FROM agendamento;
       DELETE FROM serie_recorrencia;

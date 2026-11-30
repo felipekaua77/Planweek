@@ -26,8 +26,8 @@ class ConfiguracaoClinica {
   }
 
   validar() {
-    if (!this.nomeClinica || this.nomeClinica.length < 2) {
-      throw new ErroValidacao('Informe o nome da clínica.');
+    if (!this.nomeClinica || this.nomeClinica.length < 2 || this.nomeClinica.length > 120) {
+      throw new ErroValidacao('Informe o nome da clínica (entre 2 e 120 caracteres).');
     }
     if (this.diasFuncionamento.length === 0 || this.diasFuncionamento.some((d) => !Number.isInteger(d) || d < 0 || d > 6)) {
       throw new ErroValidacao('Selecione pelo menos um dia de funcionamento válido.');

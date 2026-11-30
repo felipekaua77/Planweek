@@ -4,7 +4,12 @@ const { inicializarDados } = require('./database/inicializacao');
 const { criarApp } = require('./app');
 
 const db = abrirBanco(env.caminhoBanco);
-const app = criarApp({ db, sessionSecret: env.segredoSessao, cookieSecure: env.cookieSeguro });
+const app = criarApp({
+  db,
+  sessionSecret: env.segredoSessao,
+  cookieSecure: env.cookieSeguro,
+  trustProxy: env.trustProxy,
+});
 inicializarDados(app.locals.container);
 
 app.listen(env.porta, () => {

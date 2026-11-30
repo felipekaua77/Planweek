@@ -1,0 +1,28 @@
+# =============================================================================
+# Planweek — Configuração de Deploy no Netlify (Frontend Estático + Serverless API)
+# =============================================================================
+[build]
+  publish = "public"
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
+  external_node_modules = ["better-sqlite3"]
+  included_files = ["src/database/schema.sql"]
+
+# Redireciona todas as chamadas da API (/api/*) para a Netlify Function (netlify/functions/api.js)
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/api/:splat"
+  status = 200
+  force = true
+
+# Cabeçalhos de segurança nos arquivos estáticos servidos pelo CDN do Netlify
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "same-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; form-action 'self'; base-uri 'self'"

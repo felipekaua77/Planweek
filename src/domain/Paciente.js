@@ -24,8 +24,8 @@ class Paciente {
 
   /** @param {string} hojeISO data atual (AAAA-MM-DD), injetada para facilitar testes. */
   validar(hojeISO) {
-    if (!this.nomeCompleto || this.nomeCompleto.length < 3) {
-      throw new ErroValidacao('Informe o nome completo do paciente (mínimo de 3 caracteres).');
+    if (!this.nomeCompleto || this.nomeCompleto.length < 3 || this.nomeCompleto.length > 120) {
+      throw new ErroValidacao('Informe o nome completo do paciente (entre 3 e 120 caracteres).');
     }
     if (this.telefone.length < 10 || this.telefone.length > 11) {
       throw new ErroValidacao('Informe um telefone válido com DDD (10 ou 11 dígitos).');
@@ -33,8 +33,11 @@ class Paciente {
     if (this.cpf && !Paciente.cpfValido(this.cpf)) {
       throw new ErroValidacao('CPF inválido. Confira os dígitos informados.');
     }
-    if (this.email && !REGEX_EMAIL.test(this.email)) {
+    if (this.email && (this.email.length > 150 || !REGEX_EMAIL.test(this.email))) {
       throw new ErroValidacao('E-mail inválido.');
+    }
+    if (this.observacoes && this.observacoes.length > 1000) {
+      throw new ErroValidacao('As observações devem ter no máximo 1000 caracteres.');
     }
     if (this.dataNascimento) {
       if (!dataValida(this.dataNascimento)) throw new ErroValidacao('Data de nascimento inválida.');

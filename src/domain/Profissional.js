@@ -32,8 +32,15 @@ class Profissional {
   }
 
   validar() {
-    if (!this.nome || this.nome.length < 3) throw new ErroValidacao('Informe o nome do profissional.');
-    if (!this.especialidade || this.especialidade.length < 3) throw new ErroValidacao('Informe a especialidade do profissional.');
+    if (!this.nome || this.nome.length < 3 || this.nome.length > 120) {
+      throw new ErroValidacao('Informe o nome do profissional (entre 3 e 120 caracteres).');
+    }
+    if (!this.especialidade || this.especialidade.length < 3 || this.especialidade.length > 80) {
+      throw new ErroValidacao('Informe a especialidade do profissional (entre 3 e 80 caracteres).');
+    }
+    if (this.registroConselho && this.registroConselho.length > 40) {
+      throw new ErroValidacao('O registro no conselho deve ter no máximo 40 caracteres.');
+    }
     if (!REGEX_COR.test(this.corAgenda)) throw new ErroValidacao('Cor da agenda inválida (use o formato #RRGGBB).');
     if (this.telefone && (this.telefone.length < 10 || this.telefone.length > 11)) {
       throw new ErroValidacao('Telefone do profissional inválido (informe DDD + número).');

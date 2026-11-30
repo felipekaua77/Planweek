@@ -51,3 +51,28 @@ npm test
 # Executa com relatório de cobertura
 npm run test:cobertura
 ```
+
+---
+
+## 4. Como Hospedar na Web (Netlify + Banco em Nuvem Turso SQLite)
+
+O projeto já está configurado com [`netlify.toml`](netlify.toml) e a Serverless Function [`netlify/functions/api.js`](netlify/functions/api.js), além do sincronizador [`src/database/tursoSync.js`](src/database/tursoSync.js) para persistência em nuvem via **Turso (libSQL / SQLite Cloud)**.
+
+### Passo 1 — Criar o banco SQLite gratuito no Turso
+1. Acesse [https://turso.tech](https://turso.tech) (plano gratuito, sem cartão) ou use a CLI do Turso:
+   ```bash
+   turso db create planweek
+   turso db show planweek --url
+   turso db tokens create planweek
+   ```
+2. Copie a **URL do banco** (ex.: `libsql://planweek-seu-usuario.turso.io`) e o **Token** gerado.
+
+### Passo 2 — Publicar no Netlify
+1. No painel do **Netlify**, clique em **Add new site → Import an existing project** e selecione o repositório.
+2. Caso a raiz do repositório contenha a pasta `Planweek`, defina **Base directory** como `Planweek` (o `netlify.toml` já configura `publish = "public"` e `functions = "netlify/functions"` automaticamente).
+3. Em **Site configuration → Environment variables**, adicione:
+   - `SESSION_SECRET`: gere uma string de 64 caracteres hexadecimais (`node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`).
+   - `COOKIE_SECURE`: `true`
+   - `TURSO_DATABASE_URL`: a URL `libsql://...` do seu banco Turso.
+   - `TURSO_AUTH_TOKEN`: o token de acesso do seu banco Turso.
+   - `AUTO_SEED`: `true` (cria automaticamente as tabelas e os dados iniciais de demonstração no primeiro acesso caso o banco na nuvem esteja vazio).

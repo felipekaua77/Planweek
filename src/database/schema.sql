@@ -117,3 +117,11 @@ CREATE TABLE IF NOT EXISTS log_auditoria (
   detalhes        TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_log_data ON log_auditoria (data_hora);
+
+-- RNF-SEG-02: armazenamento persistente de sessões HTTP (evita MemoryStore em produção)
+CREATE TABLE IF NOT EXISTS sessao_http (
+  sid        TEXT    PRIMARY KEY,
+  sessao     TEXT    NOT NULL,
+  expira_em  INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_sessao_expira ON sessao_http (expira_em);

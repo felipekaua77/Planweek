@@ -57,6 +57,17 @@
     return `${d}/${m}/${a}`;
   }
 
+  /** Sanitiza strings dinâmicas antes de interpolar em innerHTML (prevenção contra XSS/HTML Injection). */
+  function escaparHtml(valor) {
+    if (valor == null) return '';
+    return String(valor)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
   function diaSemana(iso) {
     const [a, m, d] = iso.split('-').map(Number);
     return new Date(Date.UTC(a, m - 1, d)).getUTCDay();
@@ -158,10 +169,12 @@
     const selUsrProf = document.getElementById('usr-profissional');
 
     const opcoesProf = estado.profissionais
-      .map((p) => `<option value="${p.id}">Profissional: ${p.nome} (${p.especialidade})</option>`)
+      .map((p) => `<option value="${escaparHtml(p.id)}">Profissional: ${escaparHtml(p.nome)} (${escaparHtml(p.especialidade)})</option>`)
       .join('');
     selAgenda.innerHTML = opcoesProf;
-    selFormProf.innerHTML = estado.profissionais.map((p) => `<option value="${p.id}">${p.nome} — ${p.especialidade}</option>`).join('');
+    selFormProf.innerHTML = estado.profissionais
+      .map((p) => `<option value="${escaparHtml(p.id)}">${escaparHtml(p.nome)} — ${escaparHtml(p.especialidade)}</option>`)
+      .join('');
     selBlqProf.innerHTML = selFormProf.innerHTML;
     selUsrProf.innerHTML = `<option value="">Nenhum</option>${selFormProf.innerHTML}`;
 
@@ -173,12 +186,17 @@
 
     const selPac = document.getElementById('ag-paciente');
     selPac.innerHTML = estado.pacientes
-      .map((p) => `<option value="${p.id}">${p.nomeCompleto}${p.cpf ? ` (CPF: ***.${p.cpf.slice(3, 6)}.${p.cpf.slice(6, 9)}-**)` : ''}</option>`)
+      .map(
+        (p) =>
+          `<option value="${escaparHtml(p.id)}">${escaparHtml(p.nomeCompleto)}${
+            p.cpf ? ` (CPF: ***.${escaparHtml(p.cpf.slice(3, 6))}.${escaparHtml(p.cpf.slice(6, 9))}-**)` : ''
+          }</option>`
+      )
       .join('');
 
     const selHora = document.getElementById('ag-hora');
     selHora.innerHTML = (estado.config.slots || [])
-      .map((h) => `<option value="${h}">${h}</option>`)
+      .map((h) => `<option value="${escaparHtml(h)}">${escaparHtml(h)}</option>`)
       .join('');
 
     const inputData = document.getElementById('ag-data');
@@ -276,20 +294,20 @@
               const selecionado = estado.agendamentoSelecionado && estado.agendamentoSelecionado.id === ag.id ? 'slot-selecionado' : '';
               const tagSerie = ag.serieId ? ' • [↻ Semanal]' : ' • Avulso';
               return `<td>
-                <div class="slot-card slot-ocupado-${ag.status} ${selecionado}" data-acao="editar" data-id="${ag.id}">
-                  <strong>${ag.pacienteNome}</strong>
-                  <span>${rotuloStatus(ag.status)}${tagSerie}</span>
+                <div class="slot-card slot-ocupado-${escaparHtml(ag.status)} ${selecionado}" data-acao="editar" data-id="${escaparHtml(ag.id)}">
+                  <strong>${escaparHtml(ag.pacienteNome)}</strong>
+                  <span>${escaparHtml(rotuloStatus(ag.status))}${tagSerie}</span>
                 </div>
               </td>`;
             }
             if (info.tipo === 'bloqueado') {
               const btnRem = temPermissao('agendamentos:escrever')
-                ? `<button type="button" class="btn btn-perigo btn-pequeno" style="margin-top:0.25rem;padding:0.1rem 0.35rem;font-size:0.7rem;" data-acao="remover-bloqueio" data-bloqueio-id="${info.bloqueio.id}">× Liberar</button>`
+                ? `<button type="button" class="btn btn-perigo btn-pequeno" style="margin-top:0.25rem;padding:0.1rem 0.35rem;font-size:0.7rem;" data-acao="remover-bloqueio" data-bloqueio-id="${escaparHtml(info.bloqueio.id)}">× Liberar</button>`
                 : '';
               return `<td>
-                <div class="slot-card slot-bloqueado" title="${info.bloqueio.motivo}">
+                <div class="slot-card slot-bloqueado" title="${escaparHtml(info.bloqueio.motivo)}">
                   <strong>[Bloqueio de Agenda]</strong>
-                  <span>${info.bloqueio.motivo}</span>
+                  <span>${escaparHtml(info.bloqueio.motivo)}</span>
                   ${btnRem}
                 </div>
               </td>`;
@@ -457,15 +475,15 @@
     tbody.innerHTML = lista
       .map((p) => {
         const acoes = podeEditar
-          ? `<button class="btn btn-secundario btn-pequeno" data-editar-pac="${p.id}" type="button">Editar</button>
-             <button class="btn ${p.ativo ? 'btn-perigo' : 'btn-sucesso'} btn-pequeno" data-alternar-pac="${p.id}" data-ativo="${p.ativo ? '1' : '0'}" type="button">
+          ? `<button class="btn btn-secundario btn-pequeno" data-editar-pac="${escaparHtml(p.id)}" type="button">Editar</button>
+             <button class="btn ${p.ativo ? 'btn-perigo' : 'btn-sucesso'} btn-pequeno" data-alternar-pac="${escaparHtml(p.id)}" data-ativo="${p.ativo ? '1' : '0'}" type="button">
                ${p.ativo ? 'Inativar' : 'Reativar'}
              </button>`
           : '—';
         return `<tr>
-          <td><strong>${p.nomeCompleto}</strong></td>
-          <td>${p.cpf || '—'}</td>
-          <td>${p.telefone}</td>
+          <td><strong>${escaparHtml(p.nomeCompleto)}</strong></td>
+          <td>${escaparHtml(p.cpf || '—')}</td>
+          <td>${escaparHtml(p.telefone)}</td>
           <td>${p.ativo ? 'Ativo' : 'Inativo'}</td>
           <td style="display:flex;gap:0.35rem;flex-wrap:wrap;">${acoes}</td>
         </tr>`;
@@ -480,17 +498,17 @@
       .map((p) => {
         const dias = [...new Set((p.disponibilidades || []).map((d) => NOMES_DIAS[d.diaSemana].slice(0, 3)))].join(', ');
         const acoes = podeEditar
-          ? `<button class="btn btn-secundario btn-pequeno" data-editar-prof="${p.id}" type="button">Editar</button>
-             <button class="btn ${p.ativo ? 'btn-perigo' : 'btn-sucesso'} btn-pequeno" data-alternar-prof="${p.id}" data-ativo="${p.ativo ? '1' : '0'}" type="button">
+          ? `<button class="btn btn-secundario btn-pequeno" data-editar-prof="${escaparHtml(p.id)}" type="button">Editar</button>
+             <button class="btn ${p.ativo ? 'btn-perigo' : 'btn-sucesso'} btn-pequeno" data-alternar-prof="${escaparHtml(p.id)}" data-ativo="${p.ativo ? '1' : '0'}" type="button">
                ${p.ativo ? 'Inativar' : 'Reativar'}
              </button>`
           : '—';
         return `<tr>
-          <td><span class="ponto-cor" style="background:${p.corAgenda}"></span></td>
-          <td><strong>${p.nome}</strong></td>
-          <td>${p.especialidade}</td>
-          <td>${p.registroConselho || '—'}</td>
-          <td>${dias || 'Expediente geral'}</td>
+          <td><span class="ponto-cor" style="background:${escaparHtml(p.corAgenda)}"></span></td>
+          <td><strong>${escaparHtml(p.nome)}</strong></td>
+          <td>${escaparHtml(p.especialidade)}</td>
+          <td>${escaparHtml(p.registroConselho || '—')}</td>
+          <td>${escaparHtml(dias || 'Expediente geral')}</td>
           <td>${p.ativo ? 'Ativo' : 'Inativo'}</td>
           <td style="display:flex;gap:0.35rem;flex-wrap:wrap;">${acoes}</td>
         </tr>`;
@@ -509,13 +527,13 @@
     tbody.innerHTML = estado.bloqueios
       .map(
         (b) => `<tr>
-          <td>${formatarBR(b.data)}</td>
-          <td>${b.horaInicio} – ${b.horaFim}</td>
-          <td>${b.motivo}</td>
+          <td>${escaparHtml(formatarBR(b.data))}</td>
+          <td>${escaparHtml(b.horaInicio)} – ${escaparHtml(b.horaFim)}</td>
+          <td>${escaparHtml(b.motivo)}</td>
           <td>
             ${
               podeRemover
-                ? `<button class="btn btn-perigo btn-pequeno" data-remover-blq="${b.id}" type="button">Remover</button>`
+                ? `<button class="btn btn-perigo btn-pequeno" data-remover-blq="${escaparHtml(b.id)}" type="button">Remover</button>`
                 : '—'
             }
           </td>
@@ -533,22 +551,22 @@
     const rel = await api(`/api/agendamentos/relatorio?inicio=${iniInput.value}&fim=${fimInput.value}`);
     const r = rel.resumo;
     document.getElementById('kpis-relatorio').innerHTML = `
-      <div class="card-kpi"><span>Total no período</span><strong>${r.total}</strong></div>
-      <div class="card-kpi"><span>Confirmados / Agendados</span><strong>${r.CONFIRMADO + r.AGENDADO}</strong></div>
-      <div class="card-kpi"><span>Realizados</span><strong>${r.REALIZADO}</strong></div>
-      <div class="card-kpi"><span>Recorrentes Semanais</span><strong>${r.recorrentes}</strong></div>
-      <div class="card-kpi"><span>Cancelados / Faltas</span><strong>${r.CANCELADO + r.FALTA_PACIENTE}</strong></div>
-      <div class="card-kpi"><span>Aproveitamento</span><strong>${r.taxaAproveitamento}%</strong></div>
+      <div class="card-kpi"><span>Total no período</span><strong>${Number(r.total) || 0}</strong></div>
+      <div class="card-kpi"><span>Confirmados / Agendados</span><strong>${Number(r.CONFIRMADO + r.AGENDADO) || 0}</strong></div>
+      <div class="card-kpi"><span>Realizados</span><strong>${Number(r.REALIZADO) || 0}</strong></div>
+      <div class="card-kpi"><span>Recorrentes Semanais</span><strong>${Number(r.recorrentes) || 0}</strong></div>
+      <div class="card-kpi"><span>Cancelados / Faltas</span><strong>${Number(r.CANCELADO + r.FALTA_PACIENTE) || 0}</strong></div>
+      <div class="card-kpi"><span>Aproveitamento</span><strong>${Number(r.taxaAproveitamento) || 0}%</strong></div>
     `;
     document.getElementById('tbody-relatorio').innerHTML = rel.agendamentos
       .map(
         (a) => `<tr>
-          <td>${formatarBR(a.data)}</td>
-          <td>${a.horaInicio} – ${a.horaFim}</td>
-          <td>${a.pacienteNome}</td>
-          <td>${a.profissionalNome}</td>
+          <td>${escaparHtml(formatarBR(a.data))}</td>
+          <td>${escaparHtml(a.horaInicio)} – ${escaparHtml(a.horaFim)}</td>
+          <td>${escaparHtml(a.pacienteNome)}</td>
+          <td>${escaparHtml(a.profissionalNome)}</td>
           <td>${a.serieId ? '[↻ Semanal]' : 'Avulso'}</td>
-          <td>${rotuloStatus(a.status)}</td>
+          <td>${escaparHtml(rotuloStatus(a.status))}</td>
         </tr>`
       )
       .join('');
@@ -559,11 +577,11 @@
     document.getElementById('tbody-auditoria').innerHTML = logs
       .map(
         (l) => `<tr>
-          <td>${formatarBR(l.dataHora.slice(0, 10))} ${l.dataHora.slice(11, 19)}</td>
-          <td>${l.usuarioNome || `#${l.usuarioId}`}</td>
-          <td><strong>${l.operacao}</strong></td>
-          <td>${l.agendamentoId ? `#${l.agendamentoId}` : '—'}</td>
-          <td><code style="font-size:0.78rem;">${l.detalhes || ''}</code></td>
+          <td>${escaparHtml(formatarBR(l.dataHora.slice(0, 10)))} ${escaparHtml(l.dataHora.slice(11, 19))}</td>
+          <td>${escaparHtml(l.usuarioNome || `#${l.usuarioId}`)}</td>
+          <td><strong>${escaparHtml(l.operacao)}</strong></td>
+          <td>${l.agendamentoId ? `#${escaparHtml(l.agendamentoId)}` : '—'}</td>
+          <td><code style="font-size:0.78rem;">${escaparHtml(l.detalhes || '')}</code></td>
         </tr>`
       )
       .join('');
@@ -576,13 +594,13 @@
         const ehProprio = estado.usuario && estado.usuario.id === u.id;
         const btnAtivo = ehProprio
           ? '<small style="color:var(--cinza-500);">Sessão atual</small>'
-          : `<button class="btn ${u.ativo ? 'btn-perigo' : 'btn-sucesso'} btn-pequeno" data-alternar-usr="${u.id}" data-ativo="${u.ativo ? '1' : '0'}" type="button">
+          : `<button class="btn ${u.ativo ? 'btn-perigo' : 'btn-sucesso'} btn-pequeno" data-alternar-usr="${escaparHtml(u.id)}" data-ativo="${u.ativo ? '1' : '0'}" type="button">
                ${u.ativo ? 'Inativar' : 'Reativar'}
              </button>`;
         return `<tr>
-          <td><strong>${u.nome}</strong></td>
-          <td>${u.login}</td>
-          <td>${u.perfil}</td>
+          <td><strong>${escaparHtml(u.nome)}</strong></td>
+          <td>${escaparHtml(u.login)}</td>
+          <td>${escaparHtml(u.perfil)}</td>
           <td>${u.ativo ? 'Ativo' : 'Inativo'}</td>
           <td>${btnAtivo}</td>
         </tr>`;
@@ -636,13 +654,13 @@
       timerBusca = setTimeout(async () => {
         const encontrados = await api(`/api/pacientes?termo=${encodeURIComponent(termo)}&limite=10`);
         if (encontrados.length === 0) {
-          dropBusca.innerHTML = `<div class="item-busca"><span>Nenhum paciente encontrado para "${termo}"</span></div>`;
+          dropBusca.innerHTML = `<div class="item-busca"><span>Nenhum paciente encontrado para "${escaparHtml(termo)}"</span></div>`;
         } else {
           dropBusca.innerHTML = encontrados
             .map(
-              (p) => `<div class="item-busca" data-pac-id="${p.id}">
-                <strong>${p.nomeCompleto}</strong>
-                <span>Tel: ${p.telefone}</span>
+              (p) => `<div class="item-busca" data-pac-id="${escaparHtml(p.id)}">
+                <strong>${escaparHtml(p.nomeCompleto)}</strong>
+                <span>Tel: ${escaparHtml(p.telefone)}</span>
               </div>`
             )
             .join('');

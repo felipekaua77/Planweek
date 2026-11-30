@@ -36,8 +36,9 @@ class PacienteRepository {
     const texto = Paciente.normalizarTexto(termo);
     const digitos = String(termo).replace(/\D/g, '');
     if (texto) {
-      const partes = ['nome_busca LIKE @nome'];
-      params.nome = `%${texto}%`;
+      const textoEscapado = texto.replace(/[\\%_]/g, '\\$&');
+      const partes = ["nome_busca LIKE @nome ESCAPE '\\'"];
+      params.nome = `%${textoEscapado}%`;
       if (digitos.length >= 3) {
         partes.push('cpf LIKE @digitos', 'telefone LIKE @digitos');
         params.digitos = `%${digitos}%`;

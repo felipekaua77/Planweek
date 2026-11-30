@@ -113,8 +113,8 @@ class Agendamento {
       throw new ErroValidacao('Não é possível cancelar um atendimento já realizado.');
     }
     const textoMotivo = typeof motivo === 'string' ? motivo.trim() : '';
-    if (!textoMotivo || textoMotivo.length < 3) {
-      throw new ErroValidacao('Informe o motivo do cancelamento (mínimo de 3 caracteres).');
+    if (!textoMotivo || textoMotivo.length < 3 || textoMotivo.length > 300) {
+      throw new ErroValidacao('Informe o motivo do cancelamento (mínimo de 3 e máximo de 300 caracteres).');
     }
     if (exigirAntecedencia24h && agora instanceof Date) {
       const inicio = new Date(`${this.data}T${this.horaInicio}:00`);

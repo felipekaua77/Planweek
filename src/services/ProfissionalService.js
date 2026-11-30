@@ -78,8 +78,15 @@ class ProfissionalService {
     return this.bloqueioRepo.salvar(bloqueio);
   }
 
-  removerBloqueio(id) {
-    if (!this.bloqueioRepo.remover(Number(id))) throw new ErroNaoEncontrado('Bloqueio');
+  removerBloqueio(id, profissionalId = null) {
+    const idNum = Number(id);
+    if (profissionalId != null && typeof this.bloqueioRepo.buscarPorId === 'function') {
+      const bloqueio = this.bloqueioRepo.buscarPorId(idNum);
+      if (!bloqueio || bloqueio.profissionalId !== Number(profissionalId)) {
+        throw new ErroNaoEncontrado('Bloqueio');
+      }
+    }
+    if (!this.bloqueioRepo.remover(idNum)) throw new ErroNaoEncontrado('Bloqueio');
   }
 }
 

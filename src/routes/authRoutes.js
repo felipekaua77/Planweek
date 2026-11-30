@@ -1,14 +1,24 @@
 const express = require('express');
+const { criarLimitadorLogin } = require('../middlewares/seguranca');
 
-/** Rotas de autenticação (RF-AUT-01 / RF-AUT-02). */
-module.exports = function authRoutes(c, exigirLogin) {
+/** Rotas de autenticação (RF-AUT-01 / RF-AUT-02 / RNF-SEG-02). */
+module.exports = function authRoutes(c, exigirLogin, opcoesLimitador = {}) {
   const router = express.Router();
+  const limitador = criarLimitadorLogin({ relogio: c.relogio, ...opcoesLimitador });
 
-  router.post('/login', (req, res, next) => {
+  router.post('/login', limitador.verificar, (req, res, next) => {
     const { login, senha } = req.body || {};
-    const usuario = c.services.auth.autenticar(login, senha);
+    let usuario;
+    try {
+      usuario = c.services.auth.autenticar(login, senha);
+    } catch (erro) {
+      limitador.registrarFalha(req);
+      return next(erro);
+    }
+
+    limitador.limpar(req);
     // Nova sessão a cada login (evita fixação de sessão).
-    req.session.regenerate((erro) => {
+    return req.session.regenerate((erro) => {
       if (erro) return next(erro);
       req.session.usuarioId = usuario.id;
       req.session.ultimaAtividade = Date.now();

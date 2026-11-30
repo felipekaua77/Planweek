@@ -19,8 +19,8 @@ class Usuario {
   }
 
   validar() {
-    if (!this.nome || this.nome.length < 3) {
-      throw new ErroValidacao('O nome do usuário deve ter pelo menos 3 caracteres.');
+    if (!this.nome || this.nome.length < 3 || this.nome.length > 120) {
+      throw new ErroValidacao('O nome do usuário deve ter entre 3 e 120 caracteres.');
     }
     if (!this.login || !REGEX_LOGIN.test(this.login)) {
       throw new ErroValidacao('O login deve ter de 3 a 30 caracteres (letras, números, ponto, hífen ou sublinhado).');

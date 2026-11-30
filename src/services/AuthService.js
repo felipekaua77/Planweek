@@ -21,7 +21,13 @@ class AuthService {
     const chave = String(login).trim().toLowerCase();
     const loginNormalizado = ALIAS_LOGIN[chave] || chave;
     const usuario = this.usuarioRepo.buscarPorLogin(loginNormalizado);
-    if (!usuario || !this.senhaService.verificar(senha, usuario.senhaHash)) {
+    if (!usuario) {
+      if (typeof this.senhaService.verificarFicticio === 'function') {
+        this.senhaService.verificarFicticio(senha);
+      }
+      throw new ErroAutenticacao();
+    }
+    if (!this.senhaService.verificar(senha, usuario.senhaHash)) {
       throw new ErroAutenticacao();
     }
     if (!usuario.ativo) {

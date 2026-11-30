@@ -3,7 +3,9 @@ const express = require('express');
 const session = require('express-session');
 
 const { criarContainer } = require('./container');
-const { cabecalhosSeguranca } = require('./middlewares/seguranca');
+const { obterSegredoSessao } = require('./config/env');
+const SqliteSessionStore = require('./database/SqliteSessionStore');
+const { cabecalhosSeguranca, verificarOrigemCsrf } = require('./middlewares/seguranca');
 const { exigirAutenticacao } = require('./middlewares/autenticacao');
 const { rotaNaoEncontrada, tratarErros } = require('./middlewares/erros');
 const authRoutes = require('./routes/authRoutes');
@@ -12,17 +14,30 @@ const apiRoutes = require('./routes');
 /**
  * Cria a aplicação Express (sem abrir porta), permitindo testes com Supertest.
  */
-function criarApp({ db, sessionSecret = 'planweek-dev', cookieSecure = false, relogio } = {}) {
+function criarApp({
+  db,
+  sessionSecret,
+  cookieSecure = false,
+  trustProxy = cookieSecure,
+  relogio,
+  opcoesLimitadorLogin,
+} = {}) {
   const c = criarContainer(db, { relogio });
   const app = express();
 
   app.disable('x-powered-by');
+  if (trustProxy) {
+    app.set('trust proxy', trustProxy === true ? 1 : trustProxy);
+  }
   app.use(cabecalhosSeguranca);
   app.use(express.json({ limit: '100kb' }));
+
+  const store = db && typeof db.prepare === 'function' ? new SqliteSessionStore(db) : undefined;
   app.use(
     session({
       name: 'planweek.sid',
-      secret: sessionSecret,
+      secret: obterSegredoSessao(sessionSecret),
+      store,
       resave: false,
       saveUninitialized: false,
       cookie: { httpOnly: true, sameSite: 'lax', secure: cookieSecure },
@@ -34,7 +49,8 @@ function criarApp({ db, sessionSecret = 'planweek-dev', cookieSecure = false, re
     obterTempoSessaoMin: c.obterTempoSessaoMin,
   });
 
-  app.use('/api/auth', authRoutes(c, exigirLogin));
+  app.use('/api', verificarOrigemCsrf);
+  app.use('/api/auth', authRoutes(c, exigirLogin, opcoesLimitadorLogin));
   app.use('/api', exigirLogin, apiRoutes(c));
   app.use('/api', rotaNaoEncontrada);
 
