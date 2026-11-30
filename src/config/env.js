@@ -35,7 +35,9 @@ function obterSegredoSessao(segredo = process.env.SESSION_SECRET, ambiente = pro
   }
 
   if (inseguro) {
-    return crypto.randomBytes(32).toString('hex');
+    const sementeAmbiente =
+      process.env.SITE_ID || process.env.URL || process.env.DEPLOY_PRIME_URL || __dirname;
+    return crypto.createHmac('sha256', 'planweek-serverless-secret-v1').update(String(sementeAmbiente)).digest('hex');
   }
   return valor;
 }

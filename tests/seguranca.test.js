@@ -267,8 +267,11 @@ describe('Netlify Serverless Functions + Sincronização com Banco na Nuvem Turs
       body: JSON.stringify({ login: 'admin', senha: SENHA_ADMIN_INICIAL }),
     });
     expect(respLogin.statusCode).toBe(200);
-    const cookieSessao = respLogin.headers['set-cookie'].split(';')[0];
+    const cookieSessao = (respLogin.multiValueHeaders['set-cookie'] || [respLogin.headers['set-cookie']])
+      .map((c) => c.split(';')[0])
+      .join('; ');
     expect(cookieSessao).toContain('planweek.sid=');
+    expect(cookieSessao).toContain('planweek.auth=');
 
     const respCriarPac = await handlerInstancia1({
       httpMethod: 'POST',
@@ -339,6 +342,28 @@ describe('Netlify Serverless Functions + Sincronização com Banco na Nuvem Turs
     expect(respAgenda.statusCode).toBe(200);
     const dadosAgenda = JSON.parse(respAgenda.body);
     expect(dadosAgenda.agendamentos.length).toBeGreaterThan(0);
+
+    // Simula uma 2ª instância Lambda paralela no Netlify (sem memória compartilhada com a 1ª):
+    // O cookie assinado planweek.auth mantém o usuário autenticado sem derrubar a sessão!
+    const todosCookies = (respLogin.multiValueHeaders['set-cookie'] || [respLogin.headers['set-cookie']])
+      .map((c) => c.split(';')[0])
+      .join('; ');
+
+    const handlerSegundaInstancia = criarHandlerServerless({
+      db: new BancoMemoriaJS(),
+      tursoUrl: '',
+      tursoToken: '',
+      autoSeed: true,
+      sessionSecret: 'segredo-puro-js-serverless-mais-de-32-caracteres',
+      cookieSecure: false,
+    });
+
+    const respParalela = await handlerSegundaInstancia({
+      httpMethod: 'GET',
+      path: '/api/pacientes',
+      headers: { Cookie: todosCookies, Host: 'planweekk.netlify.app' },
+    });
+    expect(respParalela.statusCode).toBe(200);
   });
 });
 

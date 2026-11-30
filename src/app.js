@@ -32,11 +32,12 @@ function criarApp({
   app.use(cabecalhosSeguranca);
   app.use(express.json({ limit: '100kb' }));
 
+  const segredoEfetivo = obterSegredoSessao(sessionSecret);
   const store = db && typeof db.prepare === 'function' ? new SqliteSessionStore(db) : undefined;
   app.use(
     session({
       name: 'planweek.sid',
-      secret: obterSegredoSessao(sessionSecret),
+      secret: segredoEfetivo,
       store,
       resave: false,
       saveUninitialized: false,
@@ -47,10 +48,15 @@ function criarApp({
   const exigirLogin = exigirAutenticacao({
     usuarioRepo: c.repos.usuario,
     obterTempoSessaoMin: c.obterTempoSessaoMin,
+    segredoSessao: segredoEfetivo,
+    cookieSecure,
   });
 
   app.use('/api', verificarOrigemCsrf);
-  app.use('/api/auth', authRoutes(c, exigirLogin, opcoesLimitadorLogin));
+  app.use(
+    '/api/auth',
+    authRoutes(c, exigirLogin, opcoesLimitadorLogin, { segredoSessao: segredoEfetivo, cookieSecure })
+  );
   app.use('/api', exigirLogin, apiRoutes(c));
   app.use('/api', rotaNaoEncontrada);
 
