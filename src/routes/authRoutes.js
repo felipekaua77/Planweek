@@ -54,5 +54,11 @@ module.exports = function authRoutes(
     res.json({ usuario: req.usuario.toJSON(), tempoSessaoMin: c.obterTempoSessaoMin() });
   });
 
+  router.post('/alterar-senha', exigirLogin, (req, res) => {
+    const { senhaAtual, novaSenha } = req.body || {};
+    const atualizado = c.services.auth.alterarPropriaSenha(req.usuario.id, { senhaAtual, novaSenha });
+    res.json({ mensagem: 'Senha alterada com sucesso.', usuario: atualizado.toJSON() });
+  });
+
   return router;
 };

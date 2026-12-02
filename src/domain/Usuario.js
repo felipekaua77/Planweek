@@ -8,7 +8,16 @@ const REGEX_LOGIN = /^[a-z0-9._-]{3,30}$/i;
  * O perfil define as permissões; o vínculo com profissional é opcional (0..1).
  */
 class Usuario {
-  constructor({ id = null, nome, login, senhaHash = null, perfil, profissionalId = null, ativo = true }) {
+  constructor({
+    id = null,
+    nome,
+    login,
+    senhaHash = null,
+    perfil,
+    profissionalId = null,
+    ativo = true,
+    precisaTrocarSenha = false,
+  }) {
     this.id = id;
     this.nome = typeof nome === 'string' ? nome.trim() : nome;
     this.login = typeof login === 'string' ? login.trim().toLowerCase() : login;
@@ -16,6 +25,7 @@ class Usuario {
     this.perfil = perfil;
     this.profissionalId = profissionalId ? Number(profissionalId) : null;
     this.ativo = Boolean(ativo);
+    this.precisaTrocarSenha = Boolean(precisaTrocarSenha);
   }
 
   validar() {
@@ -60,6 +70,7 @@ class Usuario {
       login: this.login,
       perfil: this.perfil,
       profissionalId: this.profissionalId,
+      precisaTrocarSenha: this.precisaTrocarSenha,
     };
   }
 

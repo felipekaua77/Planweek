@@ -32,12 +32,24 @@ function inicializarDados(c, { log = console.log, senhaAdmin, ambiente } = {}) {
     c.repos.configuracao.salvar(new ConfiguracaoClinica({ nomeClinica: 'Clínica Planweek' }));
   }
   if (c.repos.usuario.contar() === 0) {
-    const senhaInicial = obterSenhaAdminInicial(senhaAdmin, ambiente);
-    const admin = new Usuario({ nome: 'Administrador', login: 'admin', perfil: PerfilAcesso.ADMINISTRADOR });
+    const ambienteEfetivo = ambiente ?? process.env.NODE_ENV;
+    const senhaInformada = typeof senhaAdmin === 'string' ? senhaAdmin.trim() : String(process.env.ADMIN_SENHA_INICIAL || '').trim();
+    const senhaInicial = obterSenhaAdminInicial(senhaAdmin, ambienteEfetivo);
+    const exigirTroca = ambienteEfetivo === 'production' && !senhaInformada;
+    const admin = new Usuario({
+      nome: 'Administrador',
+      login: 'admin',
+      perfil: PerfilAcesso.ADMINISTRADOR,
+      precisaTrocarSenha: exigirTroca,
+    });
     admin.validar();
     admin.senhaHash = c.services.senha.gerarHash(senhaInicial);
     c.repos.usuario.salvar(admin);
-    log(`[Planweek] Usuário inicial criado: admin / ${senhaInicial} (altere a senha após o primeiro acesso).`);
+    log(
+      exigirTroca
+        ? '[Planweek] Usuário inicial "admin" criado com troca obrigatória de senha no primeiro acesso.'
+        : `[Planweek] Usuário inicial criado: admin / ${senhaInicial} (altere a senha após o primeiro acesso).`
+    );
   }
 }
 

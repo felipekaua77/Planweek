@@ -63,6 +63,7 @@
             <strong id="nome-usuario-logado">Carregando...</strong>
             <span id="perfil-usuario-logado">Sessão ativa</span>
           </div>
+          <button class="btn btn-secundario btn-pequeno" id="btn-abrir-alterar-senha" type="button">Alterar Senha</button>
           <button class="btn btn-perigo btn-pequeno" id="btn-sair" type="button">Sair</button>
         </div>
       </header>
@@ -254,13 +255,47 @@
                 </div>
               </div>
               <div class="campo">
-                <label for="pac-obs">Observações clínicas / administrativas</label>
-                <textarea id="pac-obs"></textarea>
+                <label for="pac-obs">Observações administrativas (recepção / agenda)</label>
+                <textarea id="pac-obs" placeholder="Ex.: Prefere atendimento pela manhã, confirmar por mensagem..."></textarea>
+              </div>
+              <div class="campo" id="grupo-pac-obs-clinicas" data-permissao="pacientes:clinico">
+                <label for="pac-obs-clinicas">Observações clínicas — Sigilo LGPD (restrito a Profissional / Admin)</label>
+                <textarea id="pac-obs-clinicas" placeholder="Informações clínicas sensíveis — ocultas da Recepção."></textarea>
+              </div>
+              <div class="campo" style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:0.6rem 0.75rem;">
+                <label style="display:flex;align-items:center;gap:0.45rem;font-weight:600;cursor:pointer;margin:0;">
+                  <input type="checkbox" id="pac-consentimento-lgpd">
+                  Consentimento LGPD registrado (titular ciente da Política de Privacidade)
+                </label>
+                <div style="margin-top:0.35rem;display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
+                  <small id="pac-consentimento-info" style="color:#475569;">Art. 7º e Art. 18 da Lei nº 13.709/2018 (LGPD).</small>
+                  <button class="btn btn-secundario btn-pequeno" type="button" id="btn-abrir-termo-lgpd">Ver Termo LGPD</button>
+                </div>
               </div>
               <div style="display:flex;gap:0.5rem;">
                 <button class="btn btn-primario" type="submit">Salvar Paciente</button>
                 <button class="btn btn-secundario" type="button" id="btn-limpar-paciente">Limpar</button>
               </div>
+            </form>
+          </div>
+
+          <!-- Cartão exclusivo para perfil PROFISSIONAL editar observações clínicas sigilosas -->
+          <div class="cartao painel-secao oculto" id="card-clinico-profissional">
+            <h3>Observações Clínicas Sigilosas (LGPD)</h3>
+            <p style="font-size:0.86rem;color:#475569;margin-top:0;">
+              Visível apenas para profissionais de saúde e administração. A Recepção não tem acesso a este campo.
+            </p>
+            <form id="form-obs-clinicas-prof">
+              <input type="hidden" id="clin-pac-id">
+              <div class="campo">
+                <label>Paciente selecionado</label>
+                <input id="clin-pac-nome" readonly placeholder="Clique em 'Clínico' na lista ao lado">
+              </div>
+              <div class="campo">
+                <label for="clin-obs-texto">Evolução / Observações clínicas (sigilo LGPD)</label>
+                <textarea id="clin-obs-texto" rows="5" placeholder="Registre observações clínicas do acompanhamento..."></textarea>
+              </div>
+              <button class="btn btn-primario" type="submit">Salvar Observações Clínicas</button>
             </form>
           </div>
 
@@ -271,7 +306,7 @@
             </div>
             <table class="tabela-dados">
               <thead>
-                <tr><th>Nome</th><th>CPF</th><th>Telefone</th><th>Status</th><th>Ações</th></tr>
+                <tr><th>Nome</th><th>CPF</th><th>Telefone</th><th>LGPD</th><th>Status</th><th>Ações</th></tr>
               </thead>
               <tbody id="tbody-pacientes"></tbody>
             </table>
@@ -437,8 +472,9 @@
       <section class="conteudo-aba oculto" id="aba-usuarios">
         <div class="grid-2col">
           <div class="cartao painel-secao">
-            <h3>Novo Usuário</h3>
+            <h3 id="titulo-form-usuario">Novo Usuário</h3>
             <form id="form-usuario">
+              <input type="hidden" id="usr-id">
               <div class="campo">
                 <label for="usr-nome">Nome completo <span class="obrigatorio">*</span></label>
                 <input id="usr-nome" required>
@@ -448,7 +484,7 @@
                   <label for="usr-login">Login <span class="obrigatorio">*</span></label>
                   <input id="usr-login" required>
                 </div>
-                <div class="campo">
+                <div class="campo" id="grupo-usr-senha">
                   <label for="usr-senha">Senha (mín. 6 caracteres, letras e números) <span class="obrigatorio">*</span></label>
                   <input type="password" id="usr-senha" required>
                 </div>
@@ -458,10 +494,23 @@
                 <select id="usr-perfil">
                   <option value="RECEPCAO">Recepção</option>
                   <option value="ADMINISTRADOR">Administrador</option>
+                  <option value="PROFISSIONAL">Profissional (somente própria agenda + sigilo clínico)</option>
                 </select>
-                <select id="usr-profissional" class="oculto"></select>
               </div>
-              <button class="btn btn-primario" type="submit">Criar Usuário</button>
+              <div class="campo oculto" id="grupo-usr-profissional">
+                <label for="usr-profissional">Profissional vinculado <span class="obrigatorio">*</span></label>
+                <select id="usr-profissional"></select>
+              </div>
+              <div class="campo">
+                <label style="display:flex;align-items:center;gap:0.45rem;cursor:pointer;font-size:0.86rem;">
+                  <input type="checkbox" id="usr-trocar-senha" checked>
+                  Exigir troca de senha no próximo login
+                </label>
+              </div>
+              <div style="display:flex;gap:0.5rem;">
+                <button class="btn btn-primario" id="btn-salvar-usuario" type="submit">Criar Usuário</button>
+                <button class="btn btn-secundario" id="btn-limpar-usuario" type="button">Limpar</button>
+              </div>
             </form>
           </div>
           <div class="cartao painel-secao">
@@ -526,6 +575,96 @@
       <div style="display:flex;justify-content:flex-end;gap:0.5rem;">
         <button class="btn btn-secundario" id="btn-fechar-modal-cancelar" type="button">Voltar</button>
         <button class="btn btn-perigo" id="btn-confirmar-cancelamento" type="button">Confirmar Cancelamento</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE ALTERAÇÃO DA PRÓPRIA SENHA -->
+  <div class="modal-backdrop oculto" id="modal-alterar-senha">
+    <div class="modal-card">
+      <h3>Alterar Minha Senha</h3>
+      <p id="aviso-troca-obrigatoria" class="alerta alerta-info oculto" style="margin-bottom:0.75rem;">
+        Por segurança, defina uma nova senha pessoal antes de continuar utilizando o sistema.
+      </p>
+      <form id="form-alterar-senha">
+        <div class="campo">
+          <label for="alt-senha-atual">Senha atual <span class="obrigatorio">*</span></label>
+          <input type="password" id="alt-senha-atual" required autocomplete="current-password">
+        </div>
+        <div class="campo">
+          <label for="alt-senha-nova">Nova senha (mín. 6 caracteres, letras e números) <span class="obrigatorio">*</span></label>
+          <input type="password" id="alt-senha-nova" required autocomplete="new-password">
+        </div>
+        <div class="campo">
+          <label for="alt-senha-confirma">Confirmar nova senha <span class="obrigatorio">*</span></label>
+          <input type="password" id="alt-senha-confirma" required autocomplete="new-password">
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:0.5rem;">
+          <button class="btn btn-secundario" id="btn-fechar-alterar-senha" type="button">Cancelar</button>
+          <button class="btn btn-primario" type="submit">Salvar Nova Senha</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL DE REDEFINIÇÃO DE SENHA PELO ADMINISTRADOR -->
+  <div class="modal-backdrop oculto" id="modal-redefinir-senha">
+    <div class="modal-card">
+      <h3>Redefinir Senha de Usuário</h3>
+      <p id="resumo-modal-redefinir" style="color:var(--cinza-700);"></p>
+      <form id="form-redefinir-senha">
+        <input type="hidden" id="redef-usr-id">
+        <div class="campo">
+          <label for="redef-usr-senha">Nova senha temporária (mín. 6 caracteres, letras e números) <span class="obrigatorio">*</span></label>
+          <input type="password" id="redef-usr-senha" required autocomplete="new-password">
+        </div>
+        <div class="campo">
+          <label style="display:flex;align-items:center;gap:0.45rem;cursor:pointer;font-size:0.86rem;">
+            <input type="checkbox" id="redef-exigir-troca" checked>
+            Exigir que o usuário troque a senha no próximo login
+          </label>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:0.5rem;">
+          <button class="btn btn-secundario" id="btn-fechar-redefinir-senha" type="button">Voltar</button>
+          <button class="btn btn-primario" type="submit">Redefinir Senha</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL DE ANONIMIZAÇÃO LGPD (EXCLUSIVO ADMINISTRADOR) -->
+  <div class="modal-backdrop oculto" id="modal-anonimizar-lgpd">
+    <div class="modal-card">
+      <h3>Anonimizar Paciente (LGPD — Art. 18)</h3>
+      <p id="resumo-modal-anonimizar" style="color:var(--cinza-700);"></p>
+      <p style="font-size:0.85rem;color:#991b1b;background:#fef2f2;border:1px solid #fecaca;padding:0.6rem;border-radius:6px;">
+        <strong>Atenção:</strong> esta ação é irreversível. Nome, CPF, data de nascimento, telefone, e-mail e observações serão apagados permanentemente, mantendo apenas os registros estatísticos de agendamentos sem identificação pessoal.
+      </p>
+      <div class="campo">
+        <label for="input-motivo-anonimizar">Motivo / Protocolo da solicitação <span class="obrigatorio">*</span></label>
+        <input id="input-motivo-anonimizar" placeholder="Ex.: Solicitação formal do titular conforme Art. 18 da LGPD" required>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:0.5rem;">
+        <button class="btn btn-secundario" id="btn-fechar-anonimizar" type="button">Voltar</button>
+        <button class="btn btn-perigo" id="btn-confirmar-anonimizar" type="button">Confirmar Anonimização</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE TERMO DE PRIVACIDADE LGPD -->
+  <div class="modal-backdrop oculto" id="modal-termo-lgpd">
+    <div class="modal-card">
+      <h3>Aviso de Privacidade e Direitos do Titular (LGPD)</h3>
+      <p style="font-size:0.9rem;line-height:1.5;color:var(--cinza-700);">
+        Em conformidade com a <strong>Lei Geral de Proteção de Dados (Lei nº 13.709/2018)</strong>:
+      </p>
+      <ul style="font-size:0.88rem;line-height:1.55;color:var(--cinza-700);padding-left:1.2rem;">
+        <li><strong>Finalidade:</strong> os dados cadastrais são utilizados exclusivamente para gestão de agendamentos, confirmações e prestação dos serviços de saúde da clínica.</li>
+        <li><strong>Sigilo de dados sensíveis:</strong> observações clínicas ficam separadas das observações administrativas e são bloqueadas para o perfil Recepção, acessíveis apenas a profissionais autorizados e à administração (com auditoria).</li>
+        <li><strong>Direitos do titular (Art. 18):</strong> o paciente pode solicitar a qualquer momento a confirmação, correção, <strong>exportação (portabilidade em JSON)</strong> ou <strong>anonimização</strong> dos seus dados pessoais, preservando apenas registros estatísticos exigidos pela clínica.</li>
+      </ul>
+      <div style="text-align:right;">
+        <button class="btn btn-primario" id="btn-fechar-termo-lgpd" type="button">Fechar</button>
       </div>
     </div>
   </div>

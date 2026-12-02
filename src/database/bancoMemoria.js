@@ -285,7 +285,32 @@ class BancoMemoriaJS {
           .slice(0, limite);
       }
 
-      // 13. SELECT * FROM <tabela> genérico (usado pelo TursoSync)
+      // 13. PRAGMA table_info(<tabela>) (compatibilidade com rotinas de migração)
+      const mPragma = sql.match(/^PRAGMA\s+table_info\(([a-z0-9_]+)\)$/i);
+      if (mPragma) {
+        const colunasPadrao = {
+          usuario: ['id', 'nome', 'login', 'senha_hash', 'perfil', 'profissional_id', 'ativo', 'precisa_trocar_senha'],
+          paciente: [
+            'id',
+            'nome_completo',
+            'nome_busca',
+            'cpf',
+            'data_nascimento',
+            'telefone',
+            'email',
+            'observacoes',
+            'observacoes_clinicas',
+            'consentimento_lgpd',
+            'consentimento_lgpd_em',
+            'anonimizado_em',
+            'ativo',
+          ],
+        };
+        const tab = mPragma[1].toLowerCase();
+        return (colunasPadrao[tab] || []).map((name) => ({ name }));
+      }
+
+      // 14. SELECT * FROM <tabela> genérico (usado pelo TursoSync)
       const mAll = sql.match(/^SELECT \* FROM ([a-z0-9_]+)$/i);
       if (mAll) {
         const tab = mAll[1].toLowerCase();
@@ -352,7 +377,13 @@ class BancoMemoriaJS {
       // 4. usuario
       if (/INSERT INTO usuario/i.test(sql) && nomeados.login !== undefined) {
         const id = db.#proximoId('usuario');
-        db.tabelas.usuario.push({ id, ...nomeados });
+        db.tabelas.usuario.push({
+          id,
+          profissional_id: null,
+          ativo: 1,
+          precisa_trocar_senha: 0,
+          ...nomeados,
+        });
         return { changes: 1, lastInsertRowid: id };
       }
       if (/UPDATE usuario SET/i.test(sql)) {
@@ -403,7 +434,19 @@ class BancoMemoriaJS {
       // 7. paciente
       if (/INSERT INTO paciente/i.test(sql) && nomeados.nome_completo !== undefined) {
         const id = db.#proximoId('paciente');
-        db.tabelas.paciente.push({ id, ...nomeados });
+        db.tabelas.paciente.push({
+          id,
+          cpf: null,
+          data_nascimento: null,
+          email: null,
+          observacoes: null,
+          observacoes_clinicas: null,
+          consentimento_lgpd: 0,
+          consentimento_lgpd_em: null,
+          anonimizado_em: null,
+          ativo: 1,
+          ...nomeados,
+        });
         return { changes: 1, lastInsertRowid: id };
       }
       if (/UPDATE paciente SET/i.test(sql)) {

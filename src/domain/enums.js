@@ -31,16 +31,19 @@ const OperacaoAuditoria = Object.freeze({
   ALTERACAO_STATUS: 'ALTERACAO_STATUS',
   CONFIGURACAO: 'CONFIGURACAO',
   USUARIO: 'USUARIO',
+  LGPD: 'LGPD',
 });
 
 /**
- * Matriz de permissões por perfil (RF-AUT-04 / RN-06 / RNF-SEG-01).
+ * Matriz de permissões por perfil (RF-AUT-04 / RN-06 / RNF-SEG-01 / LGPD).
  * Política deny-by-default: o que não está listado é proibido (RK-05).
+ * - pacientes:clinico: sigilo de observações clínicas (saúde) — bloqueado para Recepção.
+ * - pacientes:anonimizar: anonimização LGPD (Art. 18) — exclusivo do Administrador.
  */
 const PERMISSOES = Object.freeze({
   [PerfilAcesso.ADMINISTRADOR]: [
     'agenda:ler', 'agendamentos:escrever',
-    'pacientes:ler', 'pacientes:escrever',
+    'pacientes:ler', 'pacientes:escrever', 'pacientes:clinico', 'pacientes:anonimizar',
     'profissionais:ler', 'profissionais:escrever',
     'config:ler', 'config:escrever',
     'usuarios:gerenciar', 'auditoria:ler', 'relatorios:ler',
@@ -51,7 +54,7 @@ const PERMISSOES = Object.freeze({
     'profissionais:ler', 'config:ler', 'relatorios:ler',
   ],
   [PerfilAcesso.PROFISSIONAL]: [
-    'agenda:ler', 'pacientes:ler', 'profissionais:ler', 'config:ler',
+    'agenda:ler', 'pacientes:ler', 'pacientes:clinico', 'profissionais:ler', 'config:ler',
   ],
 });
 

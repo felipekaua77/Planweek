@@ -19,37 +19,60 @@ class UsuarioService {
   }
 
   criar(dados, executor) {
-    const usuario = new Usuario({ ...dados, ativo: true });
+    const usuario = new Usuario({
+      ...dados,
+      ativo: true,
+      precisaTrocarSenha: Boolean(dados.precisaTrocarSenha),
+    });
     usuario.validar();
     this.#validarLoginUnico(usuario.login);
     this.#validarProfissional(usuario.profissionalId);
     usuario.senhaHash = this.senhaService.gerarHash(dados.senha);
     const salvo = this.usuarioRepo.salvar(usuario);
     this.auditoria.registrar(executor, OperacaoAuditoria.USUARIO, {
-      detalhes: { acao: 'criar', login: salvo.login, perfil: salvo.perfil },
+      detalhes: {
+        acao: 'criar',
+        login: salvo.login,
+        perfil: salvo.perfil,
+        profissionalId: salvo.profissionalId,
+        precisaTrocarSenha: salvo.precisaTrocarSenha,
+      },
     });
     return salvo;
   }
 
   atualizar(id, dados, executor) {
     const atual = this.#buscar(id);
+    const redefinindoSenha = Boolean(dados.senha);
     const usuario = new Usuario({
       ...atual,
       nome: dados.nome ?? atual.nome,
       login: dados.login ?? atual.login,
       perfil: dados.perfil ?? atual.perfil,
       profissionalId: dados.profissionalId !== undefined ? dados.profissionalId : atual.profissionalId,
+      precisaTrocarSenha:
+        dados.precisaTrocarSenha !== undefined
+          ? Boolean(dados.precisaTrocarSenha)
+          : redefinindoSenha && executor && executor.id !== atual.id
+            ? true
+            : atual.precisaTrocarSenha,
     });
     usuario.validar();
     if (usuario.login !== atual.login) this.#validarLoginUnico(usuario.login);
     this.#validarProfissional(usuario.profissionalId);
-    if (dados.senha) usuario.senhaHash = this.senhaService.gerarHash(dados.senha);
+    if (redefinindoSenha) usuario.senhaHash = this.senhaService.gerarHash(dados.senha);
     if (executor && executor.id === usuario.id && usuario.perfil !== atual.perfil) {
       throw new ErroValidacao('Você não pode alterar o seu próprio perfil de acesso.');
     }
     const salvo = this.usuarioRepo.salvar(usuario);
     this.auditoria.registrar(executor, OperacaoAuditoria.USUARIO, {
-      detalhes: { acao: 'atualizar', login: salvo.login, perfil: salvo.perfil, senhaAlterada: Boolean(dados.senha) },
+      detalhes: {
+        acao: redefinindoSenha ? 'redefinir_senha' : 'atualizar',
+        login: salvo.login,
+        perfil: salvo.perfil,
+        senhaAlterada: redefinindoSenha,
+        precisaTrocarSenha: salvo.precisaTrocarSenha,
+      },
     });
     return salvo;
   }

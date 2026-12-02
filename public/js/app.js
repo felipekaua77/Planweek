@@ -9,7 +9,7 @@
   const PERMISSOES_PERFIL = {
     ADMINISTRADOR: [
       'agenda:ler', 'agendamentos:escrever',
-      'pacientes:ler', 'pacientes:escrever',
+      'pacientes:ler', 'pacientes:escrever', 'pacientes:clinico', 'pacientes:anonimizar',
       'profissionais:ler', 'profissionais:escrever',
       'config:ler', 'config:escrever',
       'usuarios:gerenciar', 'auditoria:ler', 'relatorios:ler',
@@ -20,7 +20,7 @@
       'profissionais:ler', 'config:ler', 'relatorios:ler',
     ],
     PROFISSIONAL: [
-      'agenda:ler', 'pacientes:ler', 'profissionais:ler', 'config:ler',
+      'agenda:ler', 'pacientes:ler', 'pacientes:clinico', 'profissionais:ler', 'config:ler',
     ],
   };
 
@@ -31,6 +31,8 @@
     todosProfissionais: [],
     pacientes: [],
     todosPacientes: [],
+    usuarios: [],
+    pacienteParaAnonimizar: null,
     profissionalId: null,
     modoVisao: 'semanal', // 'semanal' | 'diaria'
     dataRef: hojeISO(),
@@ -124,11 +126,17 @@
       if (estado.usuario.perfil === 'PROFISSIONAL') {
         document.getElementById('painel-form-agendamento').classList.add('oculto');
         document.getElementById('btn-novo-agendamento').classList.add('oculto');
+        const cardClinico = document.getElementById('card-clinico-profissional');
+        if (cardClinico) cardClinico.classList.remove('oculto');
       }
 
       await carregarDadosBase();
       configurarEventos();
       await carregarAgenda();
+
+      if (estado.usuario.precisaTrocarSenha) {
+        abrirModalAlterarSenha(true);
+      }
     } catch (_) {
       location.href = '/';
     }
@@ -468,24 +476,57 @@
     }
   }
 
+  function abrirModalAlterarSenha(obrigatoria = false) {
+    document.getElementById('form-alterar-senha').reset();
+    const aviso = document.getElementById('aviso-troca-obrigatoria');
+    const btnFechar = document.getElementById('btn-fechar-alterar-senha');
+    if (obrigatoria) {
+      aviso.classList.remove('oculto');
+      btnFechar.classList.add('oculto');
+    } else {
+      aviso.classList.add('oculto');
+      btnFechar.classList.remove('oculto');
+    }
+    document.getElementById('modal-alterar-senha').classList.remove('oculto');
+  }
+
   // ---------- Cadastros, Relatórios e Auditoria ----------
   function renderizarTabelaPacientes(lista = estado.todosPacientes) {
     const tbody = document.getElementById('tbody-pacientes');
     const podeEditar = temPermissao('pacientes:escrever');
+    const podeClinico = temPermissao('pacientes:clinico');
+    const podeAnonimizar = temPermissao('pacientes:anonimizar');
+
     tbody.innerHTML = lista
       .map((p) => {
-        const acoes = podeEditar
-          ? `<button class="btn btn-secundario btn-pequeno" data-editar-pac="${escaparHtml(p.id)}" type="button">Editar</button>
-             <button class="btn ${p.ativo ? 'btn-perigo' : 'btn-sucesso'} btn-pequeno" data-alternar-pac="${escaparHtml(p.id)}" data-ativo="${p.ativo ? '1' : '0'}" type="button">
-               ${p.ativo ? 'Inativar' : 'Reativar'}
-             </button>`
-          : '—';
+        const anon = Boolean(p.anonimizadoEm);
+        const seloLgpd = anon
+          ? '<span style="color:#991b1b;font-weight:700;">Anonimizado</span>'
+          : p.consentimentoLgpd
+            ? '<span style="color:#166534;font-weight:600;">Consentido</span>'
+            : '<span style="color:#92400e;">Pendente</span>';
+
+        const botoes = [];
+        if (podeEditar && !anon) {
+          botoes.push(`<button class="btn btn-secundario btn-pequeno" data-editar-pac="${escaparHtml(p.id)}" type="button">Editar</button>`);
+          botoes.push(
+            `<button class="btn ${p.ativo ? 'btn-perigo' : 'btn-sucesso'} btn-pequeno" data-alternar-pac="${escaparHtml(p.id)}" data-ativo="${p.ativo ? '1' : '0'}" type="button">${p.ativo ? 'Inativar' : 'Reativar'}</button>`
+          );
+        } else if (podeClinico && !podeEditar && !anon) {
+          botoes.push(`<button class="btn btn-primario btn-pequeno" data-clinico-pac="${escaparHtml(p.id)}" type="button">Clínico</button>`);
+        }
+        botoes.push(`<button class="btn btn-secundario btn-pequeno" data-exportar-lgpd="${escaparHtml(p.id)}" type="button">Exportar LGPD</button>`);
+        if (podeAnonimizar && !anon) {
+          botoes.push(`<button class="btn btn-perigo btn-pequeno" data-anonimizar-pac="${escaparHtml(p.id)}" type="button">Anonimizar</button>`);
+        }
+
         return `<tr>
           <td><strong>${escaparHtml(p.nomeCompleto)}</strong></td>
           <td>${escaparHtml(p.cpf || '—')}</td>
-          <td>${escaparHtml(p.telefone)}</td>
+          <td>${escaparHtml(p.telefone || '—')}</td>
+          <td>${seloLgpd}</td>
           <td>${p.ativo ? 'Ativo' : 'Inativo'}</td>
-          <td style="display:flex;gap:0.35rem;flex-wrap:wrap;">${acoes}</td>
+          <td style="display:flex;gap:0.35rem;flex-wrap:wrap;">${botoes.join('')}</td>
         </tr>`;
       })
       .join('');
@@ -589,20 +630,33 @@
 
   async function carregarUsuarios() {
     const lista = await api('/api/usuarios');
+    estado.usuarios = lista;
     document.getElementById('tbody-usuarios').innerHTML = lista
       .map((u) => {
         const ehProprio = estado.usuario && estado.usuario.id === u.id;
-        const btnAtivo = ehProprio
-          ? '<small style="color:var(--cinza-500);">Sessão atual</small>'
-          : `<button class="btn ${u.ativo ? 'btn-perigo' : 'btn-sucesso'} btn-pequeno" data-alternar-usr="${escaparHtml(u.id)}" data-ativo="${u.ativo ? '1' : '0'}" type="button">
-               ${u.ativo ? 'Inativar' : 'Reativar'}
-             </button>`;
+        const prof = u.profissionalId
+          ? estado.todosProfissionais.find((p) => Number(p.id) === Number(u.profissionalId))
+          : null;
+        const infoPerfil = prof ? `${u.perfil} (${prof.nome})` : u.perfil;
+        const avisoTroca = u.precisaTrocarSenha
+          ? '<br><small style="color:#b45309;">Troca de senha pendente</small>'
+          : '';
+        const botoes = [];
+        if (!ehProprio) {
+          botoes.push(`<button class="btn btn-secundario btn-pequeno" data-editar-usr="${escaparHtml(u.id)}" type="button">Editar</button>`);
+          botoes.push(`<button class="btn btn-secundario btn-pequeno" data-redefinir-usr="${escaparHtml(u.id)}" type="button">Redefinir Senha</button>`);
+          botoes.push(
+            `<button class="btn ${u.ativo ? 'btn-perigo' : 'btn-sucesso'} btn-pequeno" data-alternar-usr="${escaparHtml(u.id)}" data-ativo="${u.ativo ? '1' : '0'}" type="button">${u.ativo ? 'Inativar' : 'Reativar'}</button>`
+          );
+        } else {
+          botoes.push('<small style="color:var(--cinza-500);">Sessão atual</small>');
+        }
         return `<tr>
-          <td><strong>${escaparHtml(u.nome)}</strong></td>
+          <td><strong>${escaparHtml(u.nome)}</strong>${avisoTroca}</td>
           <td>${escaparHtml(u.login)}</td>
-          <td>${escaparHtml(u.perfil)}</td>
+          <td>${escaparHtml(infoPerfil)}</td>
           <td>${u.ativo ? 'Ativo' : 'Inativo'}</td>
-          <td>${btnAtivo}</td>
+          <td style="display:flex;gap:0.35rem;flex-wrap:wrap;">${botoes.join('')}</td>
         </tr>`;
       })
       .join('');
@@ -840,7 +894,14 @@
       }
     });
 
-    // CRUD Pacientes
+    // CRUD Pacientes + Conformidade LGPD
+    function limparFormPaciente() {
+      document.getElementById('form-paciente').reset();
+      document.getElementById('pac-id').value = '';
+      const info = document.getElementById('pac-consentimento-info');
+      if (info) info.textContent = 'Art. 7º e Art. 18 da Lei nº 13.709/2018 (LGPD).';
+    }
+
     document.getElementById('form-paciente').addEventListener('submit', async (e) => {
       e.preventDefault();
       try {
@@ -852,22 +913,116 @@
           telefone: document.getElementById('pac-telefone').value,
           email: document.getElementById('pac-email').value,
           observacoes: document.getElementById('pac-obs').value,
+          consentimentoLgpd: document.getElementById('pac-consentimento-lgpd').checked,
         };
+        if (temPermissao('pacientes:clinico')) {
+          body.observacoesClinicas = document.getElementById('pac-obs-clinicas').value;
+        }
         if (id) await api(`/api/pacientes/${id}`, { method: 'PUT', body });
         else await api('/api/pacientes', { method: 'POST', body });
-        document.getElementById('form-paciente').reset();
-        document.getElementById('pac-id').value = '';
+        limparFormPaciente();
         await carregarDadosBase();
         alerta('Paciente salvo com sucesso!');
       } catch (err) {
         alerta(err.message, 'erro');
       }
     });
-    document.getElementById('btn-limpar-paciente').addEventListener('click', () => {
-      document.getElementById('form-paciente').reset();
-      document.getElementById('pac-id').value = '';
+    document.getElementById('btn-limpar-paciente').addEventListener('click', limparFormPaciente);
+
+    const formClinProf = document.getElementById('form-obs-clinicas-prof');
+    if (formClinProf) {
+      formClinProf.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('clin-pac-id').value;
+        if (!id) {
+          alerta('Selecione um paciente clicando em "Clínico" na tabela ao lado.', 'erro');
+          return;
+        }
+        try {
+          await api(`/api/pacientes/${id}/observacoes-clinicas`, {
+            method: 'PATCH',
+            body: { observacoesClinicas: document.getElementById('clin-obs-texto').value },
+          });
+          await carregarDadosBase();
+          alerta('Observações clínicas sigilosas salvas com auditoria!');
+        } catch (err) {
+          alerta(err.message, 'erro');
+        }
+      });
+    }
+
+    document.getElementById('btn-abrir-termo-lgpd').addEventListener('click', () => {
+      document.getElementById('modal-termo-lgpd').classList.remove('oculto');
     });
+    document.getElementById('btn-fechar-termo-lgpd').addEventListener('click', () => {
+      document.getElementById('modal-termo-lgpd').classList.add('oculto');
+    });
+
+    document.getElementById('btn-fechar-anonimizar').addEventListener('click', () => {
+      estado.pacienteParaAnonimizar = null;
+      document.getElementById('modal-anonimizar-lgpd').classList.add('oculto');
+    });
+    document.getElementById('btn-confirmar-anonimizar').addEventListener('click', async () => {
+      if (!estado.pacienteParaAnonimizar) return;
+      const motivo = document.getElementById('input-motivo-anonimizar').value.trim();
+      try {
+        await api(`/api/pacientes/${estado.pacienteParaAnonimizar.id}/anonimizar`, {
+          method: 'POST',
+          body: { motivo },
+        });
+        document.getElementById('modal-anonimizar-lgpd').classList.add('oculto');
+        estado.pacienteParaAnonimizar = null;
+        await carregarDadosBase();
+        await carregarAgenda();
+        alerta('Paciente anonimizado conforme LGPD (histórico estatístico preservado).');
+      } catch (err) {
+        alerta(err.message, 'erro');
+      }
+    });
+
     document.getElementById('tbody-pacientes').addEventListener('click', async (e) => {
+      const btnExp = e.target.closest('[data-exportar-lgpd]');
+      if (btnExp) {
+        try {
+          const dados = await api(`/api/pacientes/${btnExp.dataset.exportarLgpd}/exportar-lgpd`);
+          const blob = new Blob([JSON.stringify(dados, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `planweek-lgpd-paciente-${btnExp.dataset.exportarLgpd}.json`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          alerta('Relatório de dados do titular (LGPD) exportado em JSON!');
+        } catch (err) {
+          alerta(err.message, 'erro');
+        }
+        return;
+      }
+
+      const btnAnon = e.target.closest('[data-anonimizar-pac]');
+      if (btnAnon) {
+        const p = estado.todosPacientes.find((x) => x.id === Number(btnAnon.dataset.anonimizarPac));
+        if (!p) return;
+        estado.pacienteParaAnonimizar = p;
+        document.getElementById('resumo-modal-anonimizar').textContent =
+          `Paciente: ${p.nomeCompleto} (ID #${p.id})`;
+        document.getElementById('input-motivo-anonimizar').value = '';
+        document.getElementById('modal-anonimizar-lgpd').classList.remove('oculto');
+        return;
+      }
+
+      const btnClin = e.target.closest('[data-clinico-pac]');
+      if (btnClin) {
+        const p = estado.todosPacientes.find((x) => x.id === Number(btnClin.dataset.clinicoPac));
+        if (!p) return;
+        document.getElementById('clin-pac-id').value = p.id;
+        document.getElementById('clin-pac-nome').value = p.nomeCompleto;
+        document.getElementById('clin-obs-texto').value = p.observacoesClinicas || '';
+        return;
+      }
+
       const btnAlt = e.target.closest('[data-alternar-pac]');
       if (btnAlt) {
         try {
@@ -892,6 +1047,16 @@
       document.getElementById('pac-telefone').value = p.telefone;
       document.getElementById('pac-email').value = p.email || '';
       document.getElementById('pac-obs').value = p.observacoes || '';
+      if (temPermissao('pacientes:clinico')) {
+        document.getElementById('pac-obs-clinicas').value = p.observacoesClinicas || '';
+      }
+      document.getElementById('pac-consentimento-lgpd').checked = Boolean(p.consentimentoLgpd);
+      const info = document.getElementById('pac-consentimento-info');
+      if (info) {
+        info.textContent = p.consentimentoLgpdEm
+          ? `Consentimento registrado em ${formatarBR(p.consentimentoLgpdEm.slice(0, 10))} às ${p.consentimentoLgpdEm.slice(11, 16)}.`
+          : 'Consentimento ainda não registrado.';
+      }
     });
     document.getElementById('filtro-lista-pacientes').addEventListener('input', async (e) => {
       const lista = await api(`/api/pacientes?termo=${encodeURIComponent(e.target.value)}&inativos=true`);
@@ -1008,27 +1173,134 @@
     document.getElementById('btn-filtrar-relatorio').addEventListener('click', carregarRelatorio);
     document.getElementById('btn-atualizar-auditoria').addEventListener('click', carregarAuditoria);
 
-    document.getElementById('form-usuario').addEventListener('submit', async (e) => {
+    // Alterar própria senha (qualquer perfil)
+    document.getElementById('btn-abrir-alterar-senha').addEventListener('click', () => {
+      abrirModalAlterarSenha(false);
+    });
+    document.getElementById('btn-fechar-alterar-senha').addEventListener('click', () => {
+      document.getElementById('modal-alterar-senha').classList.add('oculto');
+    });
+    document.getElementById('form-alterar-senha').addEventListener('submit', async (e) => {
       e.preventDefault();
+      const senhaAtual = document.getElementById('alt-senha-atual').value;
+      const novaSenha = document.getElementById('alt-senha-nova').value;
+      const confirma = document.getElementById('alt-senha-confirma').value;
+      if (novaSenha !== confirma) {
+        alerta('A confirmação da nova senha não confere.', 'erro');
+        return;
+      }
       try {
-        await api('/api/usuarios', {
+        const res = await api('/api/auth/alterar-senha', {
           method: 'POST',
-          body: {
-            nome: document.getElementById('usr-nome').value,
-            login: document.getElementById('usr-login').value,
-            senha: document.getElementById('usr-senha').value,
-            perfil: document.getElementById('usr-perfil').value,
-            profissionalId: document.getElementById('usr-profissional').value || null,
-          },
+          body: { senhaAtual, novaSenha },
         });
-        document.getElementById('form-usuario').reset();
-        await carregarUsuarios();
-        alerta('Usuário criado com sucesso!');
+        estado.usuario = res.usuario;
+        document.getElementById('modal-alterar-senha').classList.add('oculto');
+        alerta('Senha alterada com sucesso!');
       } catch (err) {
         alerta(err.message, 'erro');
       }
     });
+
+    // Gestão de Usuários e Perfis (inclui perfil PROFISSIONAL + Edição + Redefinição de Senha)
+    function atualizarCampoProfissionalUsuario() {
+      const ehProf = document.getElementById('usr-perfil').value === 'PROFISSIONAL';
+      document.getElementById('grupo-usr-profissional').classList.toggle('oculto', !ehProf);
+      document.getElementById('usr-profissional').required = ehProf;
+      if (!ehProf) document.getElementById('usr-profissional').value = '';
+    }
+    function limparFormUsuario() {
+      document.getElementById('form-usuario').reset();
+      document.getElementById('usr-id').value = '';
+      document.getElementById('titulo-form-usuario').textContent = 'Novo Usuário';
+      document.getElementById('btn-salvar-usuario').textContent = 'Criar Usuário';
+      document.getElementById('usr-senha').required = true;
+      document.getElementById('grupo-usr-senha').classList.remove('oculto');
+      document.getElementById('usr-trocar-senha').checked = true;
+      atualizarCampoProfissionalUsuario();
+    }
+    document.getElementById('usr-perfil').addEventListener('change', atualizarCampoProfissionalUsuario);
+    document.getElementById('btn-limpar-usuario').addEventListener('click', limparFormUsuario);
+
+    document.getElementById('form-usuario').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const id = document.getElementById('usr-id').value;
+        const perfil = document.getElementById('usr-perfil').value;
+        const body = {
+          nome: document.getElementById('usr-nome').value,
+          login: document.getElementById('usr-login').value,
+          perfil,
+          profissionalId: perfil === 'PROFISSIONAL' ? Number(document.getElementById('usr-profissional').value) || null : null,
+          precisaTrocarSenha: document.getElementById('usr-trocar-senha').checked,
+        };
+        const senhaInformada = document.getElementById('usr-senha').value;
+        if (!id || senhaInformada) body.senha = senhaInformada;
+
+        if (id) await api(`/api/usuarios/${id}`, { method: 'PUT', body });
+        else await api('/api/usuarios', { method: 'POST', body });
+        limparFormUsuario();
+        await carregarUsuarios();
+        alerta(id ? 'Usuário atualizado com sucesso!' : 'Usuário criado com sucesso!');
+      } catch (err) {
+        alerta(err.message, 'erro');
+      }
+    });
+
+    document.getElementById('btn-fechar-redefinir-senha').addEventListener('click', () => {
+      document.getElementById('modal-redefinir-senha').classList.add('oculto');
+    });
+    document.getElementById('form-redefinir-senha').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('redef-usr-id').value;
+      const senha = document.getElementById('redef-usr-senha').value;
+      const precisaTrocarSenha = document.getElementById('redef-exigir-troca').checked;
+      try {
+        await api(`/api/usuarios/${id}`, {
+          method: 'PUT',
+          body: { senha, precisaTrocarSenha },
+        });
+        document.getElementById('modal-redefinir-senha').classList.add('oculto');
+        await carregarUsuarios();
+        alerta('Senha redefinida com sucesso!');
+      } catch (err) {
+        alerta(err.message, 'erro');
+      }
+    });
+
     document.getElementById('tbody-usuarios').addEventListener('click', async (e) => {
+      const btnEd = e.target.closest('[data-editar-usr]');
+      if (btnEd) {
+        const u = estado.usuarios.find((x) => x.id === Number(btnEd.dataset.editarUsr));
+        if (!u) return;
+        document.getElementById('usr-id').value = u.id;
+        document.getElementById('usr-nome').value = u.nome;
+        document.getElementById('usr-login').value = u.login;
+        document.getElementById('usr-perfil').value = u.perfil;
+        atualizarCampoProfissionalUsuario();
+        if (u.profissionalId) document.getElementById('usr-profissional').value = String(u.profissionalId);
+        document.getElementById('usr-trocar-senha').checked = Boolean(u.precisaTrocarSenha);
+        document.getElementById('usr-senha').value = '';
+        document.getElementById('usr-senha').required = false;
+        document.getElementById('grupo-usr-senha').classList.add('oculto');
+        document.getElementById('titulo-form-usuario').textContent = `Editar Usuário (${u.login})`;
+        document.getElementById('btn-salvar-usuario').textContent = 'Salvar Alterações';
+        return;
+      }
+
+      const btnRedef = e.target.closest('[data-redefinir-usr]');
+      if (btnRedef) {
+        const u = estado.usuarios.find((x) => x.id === Number(btnRedef.dataset.redefinirUsr));
+        if (!u) return;
+        document.getElementById('redef-usr-id').value = u.id;
+        document.getElementById('resumo-modal-redefinir').textContent =
+          `Usuário: ${u.nome} (login: ${u.login} | perfil: ${u.perfil})`;
+        document.getElementById('redef-usr-senha').value = '';
+        document.getElementById('redef-exigir-troca').checked = true;
+        document.getElementById('modal-redefinir-senha').classList.remove('oculto');
+        return;
+      }
+
       const btn = e.target.closest('[data-alternar-usr]');
       if (!btn) return;
       try {

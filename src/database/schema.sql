@@ -28,13 +28,14 @@ CREATE TABLE IF NOT EXISTS profissional (
 
 -- RF-AUT-03: usuário com perfil obrigatório; vínculo opcional (0..1) com profissional
 CREATE TABLE IF NOT EXISTS usuario (
-  id              INTEGER PRIMARY KEY AUTOINCREMENT,
-  nome            TEXT    NOT NULL,
-  login           TEXT    NOT NULL UNIQUE,
-  senha_hash      TEXT    NOT NULL,
-  perfil          TEXT    NOT NULL CHECK (perfil IN ('ADMINISTRADOR','RECEPCAO','PROFISSIONAL')),
-  profissional_id INTEGER REFERENCES profissional(id),
-  ativo           INTEGER NOT NULL DEFAULT 1
+  id                   INTEGER PRIMARY KEY AUTOINCREMENT,
+  nome                 TEXT    NOT NULL,
+  login                TEXT    NOT NULL UNIQUE,
+  senha_hash           TEXT    NOT NULL,
+  perfil               TEXT    NOT NULL CHECK (perfil IN ('ADMINISTRADOR','RECEPCAO','PROFISSIONAL')),
+  profissional_id      INTEGER REFERENCES profissional(id),
+  ativo                INTEGER NOT NULL DEFAULT 1,
+  precisa_trocar_senha INTEGER NOT NULL DEFAULT 0
 );
 
 -- RF-PRO-02: grade semanal (composição com profissional)
@@ -56,17 +57,21 @@ CREATE TABLE IF NOT EXISTS bloqueio_agenda (
   motivo          TEXT    NOT NULL
 );
 
--- RF-PAC-01 (índice no nome para busca < 3 s — RNF-US-02 / RK-04)
+-- RF-PAC-01 (índice no nome para busca < 3 s — RNF-US-02 / RK-04) + conformidade LGPD
 CREATE TABLE IF NOT EXISTS paciente (
-  id               INTEGER PRIMARY KEY AUTOINCREMENT,
-  nome_completo    TEXT    NOT NULL,
-  nome_busca       TEXT    NOT NULL DEFAULT '',     -- nome sem acentos/minúsculo
-  cpf              TEXT    UNIQUE,
-  data_nascimento  TEXT,
-  telefone         TEXT    NOT NULL,
-  email            TEXT,
-  observacoes      TEXT,
-  ativo            INTEGER NOT NULL DEFAULT 1
+  id                    INTEGER PRIMARY KEY AUTOINCREMENT,
+  nome_completo         TEXT    NOT NULL,
+  nome_busca            TEXT    NOT NULL DEFAULT '',     -- nome sem acentos/minúsculo
+  cpf                   TEXT    UNIQUE,
+  data_nascimento       TEXT,
+  telefone              TEXT    NOT NULL,
+  email                 TEXT,
+  observacoes           TEXT,                            -- observações administrativas (recepção/agenda)
+  observacoes_clinicas  TEXT,                            -- observações clínicas sigilosas (LGPD — saúde)
+  consentimento_lgpd    INTEGER NOT NULL DEFAULT 0,      -- registro de ciência/consentimento do titular
+  consentimento_lgpd_em TEXT,
+  anonimizado_em        TEXT,                            -- preenchido após anonimização LGPD (Art. 18)
+  ativo                 INTEGER NOT NULL DEFAULT 1
 );
 CREATE INDEX IF NOT EXISTS idx_paciente_nome ON paciente (nome_busca);
 

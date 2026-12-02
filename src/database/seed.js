@@ -70,29 +70,37 @@ function executarSeed(db = abrirBanco(env.caminhoBanco), { silencioso = false, r
     admin
   );
 
-  // 3. Pacientes (RF-PAC-01)
+  // 3. Pacientes (RF-PAC-01 + LGPD)
   const pCarlos = c.services.pacientes.criar({
     nomeCompleto: 'Carlos Eduardo Lima',
     telefone: '88996110011',
     email: 'carlos.lima@exemplo.com',
+    observacoes: 'Prefere atendimento no primeiro horário da manhã.',
+    observacoesClinicas: 'Acompanhamento semanal fictício — evolução estável (sigilo LGPD).',
+    consentimentoLgpd: true,
   });
   const pAna = c.services.pacientes.criar({
     nomeCompleto: 'Ana Beatriz Rocha',
     telefone: '88996220022',
     email: 'ana.rocha@exemplo.com',
+    observacoes: 'Confirmar presença por mensagem no dia anterior.',
+    consentimentoLgpd: true,
   });
   const pLucas = c.services.pacientes.criar({
     nomeCompleto: 'Lucas Mendes Silva',
     telefone: '88996330033',
     email: 'lucas.mendes@exemplo.com',
+    consentimentoLgpd: true,
   });
   const pFernanda = c.services.pacientes.criar({
     nomeCompleto: 'Fernanda Souza',
     telefone: '88996440044',
+    consentimentoLgpd: false,
   });
   const pRoberto = c.services.pacientes.criar({
     nomeCompleto: 'Roberto Almeida',
     telefone: '88996550055',
+    consentimentoLgpd: true,
   });
 
   // 4. Agendamentos Avulsos, Recorrentes Semanais e Bloqueio na semana atual

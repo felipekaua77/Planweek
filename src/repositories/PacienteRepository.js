@@ -10,6 +10,10 @@ const paraDominio = (row) =>
     telefone: row.telefone,
     email: row.email,
     observacoes: row.observacoes,
+    observacoesClinicas: row.observacoes_clinicas ?? null,
+    consentimentoLgpd: Number(row.consentimento_lgpd) === 1,
+    consentimentoLgpdEm: row.consentimento_lgpd_em ?? null,
+    anonimizadoEm: row.anonimizado_em ?? null,
     ativo: row.ativo === 1,
   });
 
@@ -63,6 +67,10 @@ class PacienteRepository {
       telefone: paciente.telefone,
       email: paciente.email,
       observacoes: paciente.observacoes,
+      observacoes_clinicas: paciente.observacoesClinicas,
+      consentimento_lgpd: paciente.consentimentoLgpd ? 1 : 0,
+      consentimento_lgpd_em: paciente.consentimentoLgpdEm,
+      anonimizado_em: paciente.anonimizadoEm,
       ativo: paciente.ativo ? 1 : 0,
     };
     if (paciente.id) {
@@ -70,15 +78,24 @@ class PacienteRepository {
         .prepare(
           `UPDATE paciente SET nome_completo=@nome_completo, nome_busca=@nome_busca, cpf=@cpf,
            data_nascimento=@data_nascimento, telefone=@telefone, email=@email,
-           observacoes=@observacoes, ativo=@ativo WHERE id=@id`
+           observacoes=@observacoes, observacoes_clinicas=@observacoes_clinicas,
+           consentimento_lgpd=@consentimento_lgpd, consentimento_lgpd_em=@consentimento_lgpd_em,
+           anonimizado_em=@anonimizado_em, ativo=@ativo WHERE id=@id`
         )
         .run({ ...params, id: paciente.id });
       return this.buscarPorId(paciente.id);
     }
     const info = this.db
       .prepare(
-        `INSERT INTO paciente (nome_completo, nome_busca, cpf, data_nascimento, telefone, email, observacoes, ativo)
-         VALUES (@nome_completo, @nome_busca, @cpf, @data_nascimento, @telefone, @email, @observacoes, @ativo)`
+        `INSERT INTO paciente (
+           nome_completo, nome_busca, cpf, data_nascimento, telefone, email,
+           observacoes, observacoes_clinicas, consentimento_lgpd, consentimento_lgpd_em,
+           anonimizado_em, ativo
+         ) VALUES (
+           @nome_completo, @nome_busca, @cpf, @data_nascimento, @telefone, @email,
+           @observacoes, @observacoes_clinicas, @consentimento_lgpd, @consentimento_lgpd_em,
+           @anonimizado_em, @ativo
+         )`
       )
       .run(params);
     return this.buscarPorId(info.lastInsertRowid);

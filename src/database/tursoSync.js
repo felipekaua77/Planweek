@@ -130,6 +130,35 @@ class TursoSync {
     return resultados;
   }
 
+  /** Garante colunas aditivas em bancos Turso criados em versões anteriores. */
+  async #garantirColunasRemotas() {
+    const migracoes = [
+      ['usuario', 'precisa_trocar_senha', 'INTEGER NOT NULL DEFAULT 0'],
+      ['paciente', 'observacoes_clinicas', 'TEXT'],
+      ['paciente', 'consentimento_lgpd', 'INTEGER NOT NULL DEFAULT 0'],
+      ['paciente', 'consentimento_lgpd_em', 'TEXT'],
+      ['paciente', 'anonimizado_em', 'TEXT'],
+    ];
+    try {
+      const [colsUsuario, colsPaciente] = await this.executarPipeline([
+        { sql: 'PRAGMA table_info(usuario)' },
+        { sql: 'PRAGMA table_info(paciente)' },
+      ]);
+      const existentes = {
+        usuario: new Set((colsUsuario || []).map((c) => c.name)),
+        paciente: new Set((colsPaciente || []).map((c) => c.name)),
+      };
+      const alters = migracoes
+        .filter(([tab, col]) => !existentes[tab].has(col))
+        .map(([tab, col, def]) => `ALTER TABLE ${tab} ADD COLUMN ${col} ${def}`);
+      if (alters.length > 0) {
+        await this.executarPipeline(alters);
+      }
+    } catch (_) {
+      // Ignora em bancos remotos que já foram criados com o schema novo ou mocks de teste.
+    }
+  }
+
   /** Garante que o esquema exista no Turso e hidrata o banco SQLite local. */
   async inicializar(aoCriarBancoVazio = null) {
     if (!this.estaAtivo() || this.inicializado) return;
@@ -142,6 +171,7 @@ class TursoSync {
     statementsSchema.push('INSERT OR IGNORE INTO meta_sync (id, versao) VALUES (1, 0)');
 
     await this.executarPipeline(statementsSchema);
+    await this.#garantirColunasRemotas();
     await this.puxarDoTurso();
 
     const totalUsuarios = this.db.prepare('SELECT COUNT(*) AS total FROM usuario').get().total;

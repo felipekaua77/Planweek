@@ -38,14 +38,19 @@ function criarContainer(db, { relogio = () => new Date() } = {}) {
     senha,
     auditoria,
     configuracao,
-    auth: new AuthService({ usuarioRepo: repos.usuario, senhaService: senha }),
+    auth: new AuthService({ usuarioRepo: repos.usuario, senhaService: senha, auditoria }),
     usuarios: new UsuarioService({
       usuarioRepo: repos.usuario,
       senhaService: senha,
       auditoria,
       profissionalRepo: repos.profissional,
     }),
-    pacientes: new PacienteService({ pacienteRepo: repos.paciente, relogio }),
+    pacientes: new PacienteService({
+      pacienteRepo: repos.paciente,
+      agendamentoRepo: repos.agendamento,
+      auditoria,
+      relogio,
+    }),
     profissionais: new ProfissionalService({
       profissionalRepo: repos.profissional,
       bloqueioRepo: repos.bloqueio,

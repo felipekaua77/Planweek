@@ -10,6 +10,7 @@ const paraDominio = (row) =>
     perfil: row.perfil,
     profissionalId: row.profissional_id,
     ativo: row.ativo === 1,
+    precisaTrocarSenha: Number(row.precisa_trocar_senha) === 1,
   });
 
 class UsuarioRepository {
@@ -41,20 +42,22 @@ class UsuarioRepository {
       perfil: usuario.perfil,
       profissional_id: usuario.profissionalId,
       ativo: usuario.ativo ? 1 : 0,
+      precisa_trocar_senha: usuario.precisaTrocarSenha ? 1 : 0,
     };
     if (usuario.id) {
       this.db
         .prepare(
           `UPDATE usuario SET nome=@nome, login=@login, senha_hash=@senha_hash, perfil=@perfil,
-           profissional_id=@profissional_id, ativo=@ativo WHERE id=@id`
+           profissional_id=@profissional_id, ativo=@ativo, precisa_trocar_senha=@precisa_trocar_senha
+           WHERE id=@id`
         )
         .run({ ...params, id: usuario.id });
       return this.buscarPorId(usuario.id);
     }
     const info = this.db
       .prepare(
-        `INSERT INTO usuario (nome, login, senha_hash, perfil, profissional_id, ativo)
-         VALUES (@nome, @login, @senha_hash, @perfil, @profissional_id, @ativo)`
+        `INSERT INTO usuario (nome, login, senha_hash, perfil, profissional_id, ativo, precisa_trocar_senha)
+         VALUES (@nome, @login, @senha_hash, @perfil, @profissional_id, @ativo, @precisa_trocar_senha)`
       )
       .run(params);
     return this.buscarPorId(info.lastInsertRowid);
