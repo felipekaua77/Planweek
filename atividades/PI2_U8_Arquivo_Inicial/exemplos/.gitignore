@@ -1,0 +1,19 @@
+# Segredos: nunca enviar
+.env
+.env.local
+.env.*.local
+
+# Mantém o modelo no repositório
+!.env.example
+
+# Dependências: o serviço instala de novo no build
+node_modules/
+
+# Arquivos gerados pelo build
+dist/
+build/
+
+# Registros e arquivos do sistema
+*.log
+Thumbs.db
+.DS_Store

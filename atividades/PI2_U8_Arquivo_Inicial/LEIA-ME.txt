@@ -1,0 +1,25 @@
+PROJETO INTEGRADOR II - UNIDADE 8 - ARQUIVOS DE PARTIDA DA AULA PRÁTICA
+
+01_Lista_de_Verificacao_Publicacao.docx
+    Use durante toda a aula. Envie preenchida ao final.
+
+02_Roteiro_Apresentacao_10min.docx
+    Divisão das falas, tempos e plano B da apresentação.
+
+03_Ficha_Avaliacao_entre_Equipes.docx
+    Preencha ao assistir ao ensaio da outra equipe e entregue a ela.
+
+Pasta exemplos (copie para o projeto apenas o que faltar):
+    .env.example       modelo das variáveis, sem valores reais
+    .gitignore         impede o envio do .env e de node_modules
+    _redirects         para rotas do Vue no Netlify: vai em web/public/
+    vercel.json        para rotas do Vue na Vercel: vai em web/
+    exemplo_server.js  porta, CORS e rota /saude em Express
+
+Regras do laboratório:
+    Nunca cole senhas neste material nem no relatório.
+    Não informe cartão de crédito em nenhum serviço.
+    Entre nas contas em janela anônima e saia ao terminar.
+
+Os nomes e as telas dos serviços podem mudar. Limites e preços dos planos
+gratuitos também: confira no site de cada serviço.
